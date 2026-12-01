@@ -1,0 +1,16 @@
+MR Office for Obsidian
+Copyright (c) 2026 MR Note. All rights reserved.
+
+This plugin is proprietary software. You may install and use it, free of
+charge, to open and edit files with MR Office from Obsidian, subject to the
+MR Office Terms of Service (https://mroffice.ai/terms).
+
+You may not copy, modify, distribute, sublicense, sell, decompile, reverse
+engineer or create derivative works of the plugin, except to the extent
+applicable law expressly permits it despite this limitation.
+
+The plugin is provided "as is", without warranty of any kind, to the extent
+permitted by law.
+
+The plugin includes MR Office's embed SDK (mroffice-embed), which is
+available separately under the MIT License (https://www.npmjs.com/package/mroffice-embed).
