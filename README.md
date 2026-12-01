@@ -28,9 +28,20 @@ Desktop only (Obsidian 1.5 or newer). Support: support@mr-note.com
   read or uploaded.
 - **Privacy.** How MR Office handles your data:
   https://mroffice.ai/privacy. The plugin itself collects no telemetry.
-- **Closed source.** The plugin is distributed as a built file in this
-  repository's releases; its source code is not published.
+
+## Building from source
+
+```
+npm ci
+npm run build      # dist/main.js, dist/manifest.json, dist/styles.css
+npm run typecheck
+```
+
+`src/` is the plugin, `core/` the sign-in, file and editor-frame code it shares
+with MR Office's other editor integrations, and MR Office's embed SDK comes
+from npm (`mroffice-embed`, MIT).
 
 ## License
 
-Copyright (c) 2026 MR Note. All rights reserved. See [LICENSE](LICENSE).
+Copyright (c) 2026 MR Note. All rights reserved. The source is published for
+review; see [LICENSE](LICENSE) for what you may do with it.

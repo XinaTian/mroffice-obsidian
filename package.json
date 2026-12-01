@@ -1,0 +1,24 @@
+{
+  "name": "mroffice-obsidian",
+  "version": "0.1.1",
+  "description": "MR Office for Obsidian: open and edit the Word, Excel, PowerPoint and PDF files in your vault with MR Office's editors.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs --production",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "esbuild": "0.25.12",
+    "obsidian": "1.12.3",
+    "typescript": "^5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XinaTian/mroffice-obsidian"
+  },
+  "dependencies": {
+    "mroffice-embed": "1.6.0"
+  }
+}

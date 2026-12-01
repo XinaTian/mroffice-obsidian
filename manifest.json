@@ -1,8 +1,8 @@
 {
   "id": "mroffice",
   "name": "MR Office",
-  "version": "0.1.0",
-  "minAppVersion": "1.5.0",
+  "version": "0.1.1",
+  "minAppVersion": "1.11.4",
   "description": "Open and edit the Word, Excel, PowerPoint and PDF files in your vault with MR Office's editors, and save your changes back to the file.",
   "author": "MR Note",
   "authorUrl": "https://mroffice.ai",

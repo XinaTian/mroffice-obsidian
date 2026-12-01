@@ -1,9 +1,11 @@
 MR Office for Obsidian
 Copyright (c) 2026 MR Note. All rights reserved.
 
-This plugin is proprietary software. You may install and use it, free of
-charge, to open and edit files with MR Office from Obsidian, subject to the
-MR Office Terms of Service (https://mroffice.ai/terms).
+This plugin is proprietary software. Its source code is published so that it
+can be reviewed. You may read the source, build it to verify a release, and
+install and use the plugin, free of charge, to open and edit files with MR
+Office from Obsidian, subject to the MR Office Terms of Service
+(https://mroffice.ai/terms).
 
 You may not copy, modify, distribute, sublicense, sell, decompile, reverse
 engineer or create derivative works of the plugin, except to the extent
