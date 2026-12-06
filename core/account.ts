@@ -52,6 +52,12 @@ export interface AccountOptions {
   /** How requests are made (default: the global fetch). Obsidian's renderer
    * passes its requestUrl, which is not held to the page's CORS. */
   readonly fetch?: typeof fetch;
+  /** The host's timers (default: the runtime's own). Obsidian passes its
+   * window's, as its plugins must; VS Code's extension host has Node's. */
+  readonly timers?: {
+    readonly set: (callback: () => void, ms: number) => unknown;
+    readonly clear: (handle: unknown) => void;
+  };
 }
 
 interface Metadata {
@@ -96,7 +102,7 @@ export class Account {
 
   constructor(options: AccountOptions) {
     this.options = options;
-    this.fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
+    this.fetch = options.fetch ?? ((input, init) => fetch(input, init));
     this.url = options.url.replace(/\/+$/, "");
   }
 
@@ -239,7 +245,11 @@ export class Account {
       resource: this.resource,
     }).toString();
     const url = authorize.toString();
-    const timer = globalThis.setTimeout(() => fail(new Error("The sign-in was not finished within 5 minutes.")), LOGIN_TIMEOUT_MS);
+    const timers = this.options.timers ?? {
+      set: (callback: () => void, ms: number): unknown => setTimeout(callback, ms),
+      clear: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    };
+    const timer = timers.set(() => fail(new Error("The sign-in was not finished within 5 minutes.")), LOGIN_TIMEOUT_MS);
     const done = (async () => {
       try {
         const code = await codeArrived;
@@ -277,7 +287,7 @@ export class Account {
         this.changed(true);
         return credentials;
       } finally {
-        globalThis.clearTimeout(timer);
+        timers.clear(timer);
         server.close();
         this.pendingLogin = null;
       }

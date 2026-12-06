@@ -1,12 +1,21 @@
 // MR Office for Obsidian: the Word, Excel and PowerPoint files in a vault (and,
-// when the person turns it on, PDFs) open in an MR Office view, signed in with
-// the person's MR Office account (OAuth in the browser; the tokens in
-// Obsidian's secret storage, never in the vault), and the editor's saves are
-// written back into the vault file -- by themselves, a moment after each
-// change, as Obsidian saves notes.
+// when the person turns it on, PDFs) open in an MR Office view, and the
+// editor's saves are written back into the vault file -- by themselves, a
+// moment after each change, as Obsidian saves notes.
+//
+// Where the editor runs:
+//  - On this computer, when MR Office's desktop app is running: the app
+//    reads the vault file from its path and serves the editor's frame from
+//    its own address on 127.0.0.1 (../core/local.ts). No sign-in, and
+//    nothing is sent to MR Office's servers.
+//  - Otherwise through the person's MR Office account (OAuth in the browser;
+//    the tokens in Obsidian's secret storage, never in the vault): a working
+//    copy of the file is kept there while it is open. The setting "Local
+//    only: never upload" refuses this and asks for the desktop app instead.
 
 import {
   getLanguage,
+  FileSystemAdapter,
   FileView,
   Menu,
   Notice,
@@ -16,6 +25,7 @@ import {
   TFile,
   requestUrl,
   type App,
+  type SettingDefinitionItem,
   type TAbstractFile,
   type WorkspaceLeaf,
 } from "obsidian";
@@ -25,19 +35,37 @@ import { hostname } from "node:os";
 
 import { Account, NotSignedIn, type SecretStore } from "../core/account.ts";
 import { mountEditor, type MountedEditor, type SavedEvent } from "../core/frame.ts";
-import { ApiError, FileSession, PersonalApi, fileKey, sha256 } from "../core/personal.ts";
+import { LocalApi, LocalDesktopGone, findLocalDesktop, type LocalDesktopSearch } from "../core/local.ts";
+import { ApiError, FileSession, PersonalApi, fileKey, sha256, type ClientInfo, type FilesApi } from "../core/personal.ts";
 
 export const VIEW_TYPE = "mroffice-editor";
 const OFFICE_EXTENSIONS = ["docx", "xlsx", "pptx"];
 /** A moment after a change, the editor saves and the file is written. */
 const AUTOSAVE_MS = 2_000;
+/** How long one look for the desktop app is good for (several views open at once). */
+const DESKTOP_LOOK_MS = 3_000;
+const DOWNLOAD_URL = "https://mroffice.ai/download";
 
 interface Settings {
   url: string;
   openPdf: boolean;
+  /** Never the account's working copy: only MR Office's desktop app on this computer. */
+  localOnly: boolean;
 }
 
-const DEFAULTS: Settings = { url: "https://mroffice.ai", openPdf: false };
+const DEFAULTS: Settings = { url: "https://mroffice.ai", openPdf: false, localOnly: false };
+
+const TEXT = {
+  localOnlyName: "Local only: never upload",
+  localOnlyDesc:
+    "On: files open only through the MR Office desktop app running on this computer, and nothing is sent to MR Office's servers. Off: when the desktop app is not running, files open through your MR Office account, which keeps a working copy while a file is open.",
+  pdfName: "Open PDFs in MR Office",
+  pdfDesc: "Off: PDFs open in Obsidian's own viewer (the file menu still offers “Open in MR Office”).",
+  urlName: "MR Office address",
+  urlDesc: "Leave it at https://mroffice.ai unless your organization runs its own MR Office. Not used while files open through the desktop app.",
+  accountName: "MR Office account",
+  accountDesc: "Only needed when files open through your MR Office account (the desktop app is not running).",
+};
 
 /** Obsidian's secret storage (1.11.4, the plugin's minAppVersion): never a file in the vault, never synced with it. */
 function secretStore(app: App): SecretStore {
@@ -73,6 +101,7 @@ export default class MrOfficePlugin extends Plugin {
   account!: Account;
   api!: PersonalApi;
   private pdfRegistered = false;
+  private looked: { at: number; search: Promise<LocalDesktopSearch> } | null = null;
 
   async onload(): Promise<void> {
     this.settings = { ...DEFAULTS, ...((await this.loadData()) as Partial<Settings> | null) };
@@ -109,9 +138,13 @@ export default class MrOfficePlugin extends Plugin {
     );
   }
 
+  /** This integration, as MR Office (the account's API, the desktop app) knows it. */
+  get client(): ClientInfo {
+    return { name: "obsidian", version: this.manifest.version };
+  }
+
   /** The account and the API for the configured address. */
   connect(): void {
-    const version = this.manifest.version;
     this.account = new Account({
       url: this.settings.url || DEFAULTS.url,
       secrets: secretStore(this.app),
@@ -122,14 +155,28 @@ export default class MrOfficePlugin extends Plugin {
       clientName: "MR Office for Obsidian",
       softwareId: "mroffice-obsidian",
       fetch: obsidianFetch,
+      timers: {
+        set: (callback, ms) => window.setTimeout(callback, ms),
+        clear: (handle) => window.clearTimeout(handle as number),
+      },
     });
-    this.api = new PersonalApi(this.account, { name: "obsidian", version });
-    this.account.onDidChange(() => {
-      for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
-        const view = leaf.view;
-        if (view instanceof MrOfficeView) void view.start();
-      }
-    });
+    this.api = new PersonalApi(this.account, this.client);
+    this.account.onDidChange(() => this.restartViews((view) => !view.local));
+  }
+
+  /** MR Office's desktop app on this computer, looked for now (or a moment ago). */
+  localDesktop(fresh = false): Promise<LocalDesktopSearch> {
+    if (!fresh && this.looked && Date.now() - this.looked.at < DESKTOP_LOOK_MS) return this.looked.search;
+    const search = findLocalDesktop().catch((): LocalDesktopSearch => ({ status: "none" }));
+    this.looked = { at: Date.now(), search };
+    return search;
+  }
+
+  restartViews(which: (view: MrOfficeView) => boolean = () => true): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+      const view = leaf.view;
+      if (view instanceof MrOfficeView && which(view)) void view.restart();
+    }
   }
 
   applyPdfSetting(): void {
@@ -152,6 +199,16 @@ export default class MrOfficePlugin extends Plugin {
     await this.saveData(this.settings);
   }
 
+  /** A setting changed (either settings interface): kept, and what follows from it done. */
+  async changeSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {
+    this.settings[key] = value;
+    await this.saveSettings();
+    if (key === "openPdf") this.applyPdfSetting();
+    if (key === "url") this.connect();
+    // A file that was open through the account is closed there when the person turns local-only on.
+    if (key === "localOnly") this.restartViews((view) => !view.local);
+  }
+
   async signIn(): Promise<void> {
     try {
       new Notice("MR Office: allow Obsidian in the browser window that opened.");
@@ -168,8 +225,18 @@ export default class MrOfficePlugin extends Plugin {
   }
 }
 
+/** The vault file a view holds: what it is opened under, and its bytes as last read or written. */
+interface Source {
+  readonly key: string;
+  readonly name: string;
+  /** Its absolute path on disk (what the desktop app reads); undefined when the vault is not a folder on disk. */
+  readonly path: string | undefined;
+  bytes: Uint8Array;
+}
+
 export class MrOfficeView extends FileView {
   private readonly plugin: MrOfficePlugin;
+  private source: Source | null = null;
   private session: FileSession | null = null;
   private editor: MountedEditor | null = null;
   private modified = false;
@@ -177,6 +244,8 @@ export class MrOfficeView extends FileView {
   private writes: Promise<unknown> = Promise.resolve();
   private writtenVersion: number | null = null;
   private readyListeners: (() => void)[] = [];
+  private starts = 0;
+  private where!: HTMLElement;
   private host!: HTMLElement;
   private panel!: HTMLElement;
   allowNoFile = false;
@@ -203,9 +272,16 @@ export class MrOfficeView extends FileView {
     return [...OFFICE_EXTENSIONS, "pdf"].includes(extension.toLowerCase());
   }
 
+  /** Whether the open editor runs on this computer (the desktop app); null with no editor open. */
+  get local(): boolean | null {
+    return this.editor && this.session ? this.session.api.local : null;
+  }
+
   async onOpen(): Promise<void> {
     this.contentEl.empty();
     this.contentEl.addClass("mroffice-view");
+    this.where = this.contentEl.createDiv({ cls: "mroffice-where" });
+    this.where.hide();
     this.host = this.contentEl.createDiv({ cls: "mroffice-host" });
     this.panel = this.contentEl.createDiv({ cls: "mroffice-panel" });
     this.registerEvent(
@@ -219,8 +295,14 @@ export class MrOfficeView extends FileView {
   async onLoadFile(file: TFile): Promise<void> {
     const bytes = new Uint8Array(await this.app.vault.readBinary(file));
     const vaultId = (this.app as App & { appId?: string }).appId ?? this.app.vault.getName();
-    const key = fileKey("obs", `${hostname()}\n${vaultId}`, file.path);
-    this.session = new FileSession(this.plugin.api, key, file.name, bytes);
+    const adapter = this.app.vault.adapter;
+    this.source = {
+      key: fileKey("obs", `${hostname()}\n${vaultId}`, file.path),
+      name: file.name,
+      path: adapter instanceof FileSystemAdapter ? adapter.getFullPath(file.path) : undefined,
+      bytes,
+    };
+    this.session = null;
     this.modified = false;
     this.writtenVersion = null;
     void this.start();
@@ -228,12 +310,15 @@ export class MrOfficeView extends FileView {
 
   async onUnloadFile(): Promise<void> {
     if (this.modified) await this.save(false).catch(() => undefined);
+    this.starts += 1;
     await this.unmount();
     this.session = null;
+    this.source = null;
   }
 
   async onClose(): Promise<void> {
     if (this.timer !== null) window.clearTimeout(this.timer);
+    this.starts += 1;
     await this.unmount();
   }
 
@@ -242,6 +327,7 @@ export class MrOfficeView extends FileView {
   }
 
   private show(text: string, actions: { label: string; run: () => void; primary?: boolean }[] = [], fine?: string): void {
+    this.where.hide();
     this.host.hide();
     this.panel.show();
     this.panel.empty();
@@ -256,24 +342,74 @@ export class MrOfficeView extends FileView {
     if (fine) card.createEl("p", { text: fine, cls: "mroffice-fine" });
   }
 
-  /** Signed in: the editor; not: the sign-in screen. */
+  /**
+   * Opens the file where it may be opened: in MR Office's desktop app on this
+   * computer when it runs; else, unless "Local only" refuses it, through the
+   * person's MR Office account (signed in: the editor; not: the sign-in screen).
+   */
   async start(): Promise<void> {
-    const session = this.session;
-    if (!session) return;
+    const source = this.source;
+    if (!source) return;
+    const turn = (this.starts += 1);
+    const previous = this.session;
     await this.unmount();
-    if (!(await this.plugin.account.credentials())) {
+    this.session = null;
+    // "Local only" turned on over a file open through the account: its working copy there goes.
+    if (this.plugin.settings.localOnly && previous && !previous.api.local) await previous.api.forget(previous.key).catch(() => undefined);
+    const search = await this.plugin.localDesktop(true);
+    if (turn !== this.starts || source !== this.source) return;
+    const again = { label: "Try again", run: () => void this.start() };
+    if (search.status === "found" && source.path) {
+      this.mountOn(source, new LocalApi(search.desktop, this.plugin.client), `On this computer, in ${search.desktop.app}. Nothing is uploaded.`);
+      return;
+    }
+    const outdated =
+      search.status === "outdated" ? `${search.app} ${search.version} is running, but that version cannot open files for Obsidian yet: update it to edit on this computer only.` : "";
+    if (this.plugin.settings.localOnly) {
       this.show(
-        "Sign in with your MR Office account to edit this file here.",
-        [{ label: "Sign in to MR Office", primary: true, run: () => void this.plugin.signIn() }],
-        "MR Office opens in your browser to sign in. Your file stays in your vault: each save writes it back, and while it is open a working copy is kept in your MR Office account.",
+        outdated || "Start the MR Office desktop app on this computer to edit this file here.",
+        [
+          { ...again, primary: true },
+          { label: "Get the desktop app", run: () => void window.open(DOWNLOAD_URL) },
+        ],
+        `“${TEXT.localOnlyName}” is on in this plugin's settings: the file is never sent to MR Office's servers, so it opens only through the desktop app, which edits it on this computer.`,
       );
       return;
     }
+    if (!(await this.plugin.account.credentials())) {
+      if (turn !== this.starts) return;
+      this.show(
+        "The MR Office desktop app is not running on this computer. Start it to edit this file here without uploading it, or sign in to edit it through your MR Office account.",
+        [
+          { label: "Sign in to MR Office", primary: true, run: () => void this.plugin.signIn() },
+          { ...again, label: "I started the desktop app" },
+        ],
+        `${outdated ? `${outdated} ` : ""}Through your account, MR Office opens in your browser to sign in, and while the file is open a working copy of it is kept in your MR Office account; each save is written back to your vault. To make sure a file is never uploaded, turn on “${TEXT.localOnlyName}” in this plugin's settings.`,
+      );
+      return;
+    }
+    if (turn !== this.starts) return;
+    this.mountOn(source, this.plugin.api, "Through your MR Office account: a working copy of this file is kept there while it is open. Start the MR Office desktop app to edit on this computer only.");
+  }
+
+  /** start(), after the open editor's edits are saved and written (a setting or the sign-in changed under it). */
+  async restart(): Promise<void> {
+    if (this.editor && this.modified) await this.save(false).catch(() => undefined);
+    await this.start();
+  }
+
+  /** Mounts the editor's frame on `api` (the account's, or the desktop app's). */
+  private mountOn(source: Source, api: FilesApi, where: string): void {
+    const session = new FileSession(api, source.key, source.name, source.bytes, source.path);
+    this.session = session;
     this.panel.hide();
+    this.where.setText(where);
+    this.where.toggleClass("mroffice-where-local", api.local);
+    this.where.show();
     this.host.show();
     this.editor = mountEditor({
       container: this.host,
-      origin: this.plugin.account.url,
+      origin: api.url,
       locale: getLanguage() || navigator.language || "en",
       theme: this.theme(),
       title: session.name,
@@ -282,7 +418,7 @@ export class MrOfficeView extends FileView {
           return (await session.token()).token;
         } catch (error) {
           if (error instanceof NotSignedIn) void this.start();
-          else if (error instanceof ApiError) this.failed(error.message);
+          else if (error instanceof ApiError || error instanceof LocalDesktopGone) this.failed(error.message);
           throw error;
         }
       },
@@ -351,11 +487,14 @@ export class MrOfficeView extends FileView {
     const run = async () => {
       const file = this.file;
       const session = this.session;
-      if (!file || !session) return;
+      const source = this.source;
+      if (!file || !session || !source) return;
       if (saved.version !== null && saved.version === this.writtenVersion) return;
       if (saved.unchanged && saved.version === null) return;
       const bytes = await session.saved(saved.version);
+      if (session !== this.session) return;
       session.replace(bytes);
+      source.bytes = bytes;
       this.writtenVersion = saved.version;
       await this.app.vault.modifyBinary(file, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
     };
@@ -367,17 +506,19 @@ export class MrOfficeView extends FileView {
   /** The vault file changed (sync, another app): an unedited editor follows it. */
   private async changedOnDisk(): Promise<void> {
     const file = this.file;
-    const session = this.session;
-    if (!file || !session) return;
+    const source = this.source;
+    if (!file || !source) return;
     const bytes = new Uint8Array(await this.app.vault.readBinary(file));
-    if (sha256(bytes) === session.version) return; // our own write
+    if (sha256(bytes) === sha256(source.bytes)) return; // our own write
     if (this.modified) {
       new Notice(`MR Office: ${file.name} changed while you were editing it; your next save overwrites it.`);
       return;
     }
+    const session = this.session;
     await this.unmount();
-    await this.plugin.api.forget(session.key).catch(() => undefined);
-    session.replace(bytes);
+    if (session) await session.api.forget(session.key).catch(() => undefined);
+    if (source !== this.source) return;
+    source.bytes = bytes;
     this.writtenVersion = null;
     await this.start();
   }
@@ -404,49 +545,78 @@ class MrOfficeSettings extends PluginSettingTab {
     this.plugin = plugin;
   }
 
-  display(): void {
-    const { containerEl } = this;
-    containerEl.empty();
-    const account = new Setting(containerEl).setName("MR Office account").setDesc("Checking…");
+  /**
+   * The settings, declared (Obsidian 1.13 and later: drawn, searched and kept
+   * by Obsidian; display() below is not called there).
+   */
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      { name: TEXT.localOnlyName, desc: TEXT.localOnlyDesc, aliases: ["offline", "desktop app", "privacy", "upload"], control: { type: "toggle", key: "localOnly", defaultValue: DEFAULTS.localOnly } },
+      { name: TEXT.pdfName, desc: TEXT.pdfDesc, aliases: ["pdf"], control: { type: "toggle", key: "openPdf", defaultValue: DEFAULTS.openPdf } },
+      { name: TEXT.accountName, desc: TEXT.accountDesc, aliases: ["sign in", "sign out", "login"], render: (setting) => this.accountRow(setting) },
+      { name: TEXT.urlName, desc: TEXT.urlDesc, control: { type: "text", key: "url", placeholder: DEFAULTS.url, defaultValue: DEFAULTS.url } },
+    ];
+  }
+
+  getControlValue(key: string): unknown {
+    return (this.plugin.settings as unknown as Record<string, unknown>)[key];
+  }
+
+  async setControlValue(key: string, value: unknown): Promise<void> {
+    if (key === "localOnly" || key === "openPdf") await this.plugin.changeSetting(key, value === true);
+    else if (key === "url") await this.plugin.changeSetting("url", (typeof value === "string" ? value.trim() : "") || DEFAULTS.url);
+  }
+
+  /** Draws the settings again: Obsidian's own redraw where it has one (1.13), display() before. */
+  private redraw(): void {
+    const update = (this as unknown as { update?: () => void }).update;
+    if (typeof update === "function") update.call(this);
+    else this.display();
+  }
+
+  /** Who is signed in, and the button to sign in or out. */
+  private accountRow(setting: Setting): void {
+    setting.setName(TEXT.accountName).setDesc(`${TEXT.accountDesc} Checking…`);
     void this.plugin.account.credentials().then((credentials) => {
-      account.setDesc(credentials ? `Signed in${credentials.account ? ` as ${credentials.account.email}` : ""}.` : "Not signed in.");
-      account.addButton((button) =>
+      setting.setDesc(`${TEXT.accountDesc} ${credentials ? `Signed in${credentials.account ? ` as ${credentials.account.email}` : ""}.` : "Not signed in."}`);
+      setting.addButton((button) =>
         credentials
           ? button.setButtonText("Sign out").onClick(async () => {
               await this.plugin.signOut();
-              this.display();
+              this.redraw();
             })
           : button
               .setButtonText("Sign in")
               .setCta()
               .onClick(async () => {
                 await this.plugin.signIn();
-                this.display();
+                this.redraw();
               }),
       );
     });
+  }
+
+  /** Obsidian before 1.13 (the plugin's minAppVersion is 1.11.4): the same settings, drawn here. */
+  display(): void {
+    const { containerEl } = this;
+    containerEl.empty();
     new Setting(containerEl)
-      .setName("Open PDFs in MR Office")
-      .setDesc("Off: PDFs open in Obsidian's own viewer (the file menu still offers “Open in MR Office”).")
-      .addToggle((toggle) =>
-        toggle.setValue(this.plugin.settings.openPdf).onChange(async (value) => {
-          this.plugin.settings.openPdf = value;
-          await this.plugin.saveSettings();
-          this.plugin.applyPdfSetting();
-        }),
-      );
+      .setName(TEXT.localOnlyName)
+      .setDesc(TEXT.localOnlyDesc)
+      .addToggle((toggle) => toggle.setValue(this.plugin.settings.localOnly).onChange((value) => this.plugin.changeSetting("localOnly", value)));
     new Setting(containerEl)
-      .setName("MR Office address")
-      .setDesc("Leave it at https://mroffice.ai unless your organization runs its own MR Office.")
+      .setName(TEXT.pdfName)
+      .setDesc(TEXT.pdfDesc)
+      .addToggle((toggle) => toggle.setValue(this.plugin.settings.openPdf).onChange((value) => this.plugin.changeSetting("openPdf", value)));
+    this.accountRow(new Setting(containerEl));
+    new Setting(containerEl)
+      .setName(TEXT.urlName)
+      .setDesc(TEXT.urlDesc)
       .addText((text) =>
         text
           .setPlaceholder(DEFAULTS.url)
           .setValue(this.plugin.settings.url)
-          .onChange(async (value) => {
-            this.plugin.settings.url = value.trim() || DEFAULTS.url;
-            await this.plugin.saveSettings();
-            this.plugin.connect();
-          }),
+          .onChange((value) => this.plugin.changeSetting("url", value.trim() || DEFAULTS.url)),
       );
   }
 }

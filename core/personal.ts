@@ -62,7 +62,27 @@ export function fileKey(prefix: string, machine: string, path: string): string {
   return `${prefix}-${createHash("sha256").update(`${machine}\n${path}`).digest("hex").slice(0, 40)}`;
 }
 
-export class PersonalApi {
+/**
+ * Where a file is opened and its saves come back from: the person's MR Office
+ * account (PersonalApi, the file sent there as a working copy), or MR
+ * Office's desktop app on this computer (./local.ts LocalApi: the file read
+ * from its path, nothing leaving the computer).
+ */
+export interface FilesApi {
+  /** The origin the editor's frame is served from. */
+  readonly url: string;
+  /** Whether a file opened here leaves this computer. */
+  readonly local: boolean;
+  /** Hands the file over; `path` (its absolute path on disk) is what a local API reads instead of the bytes. */
+  upload(name: string, bytes: Uint8Array, path?: string): Promise<string>;
+  session(file: { key: string; name: string; uploadId: string; version: string }, mode?: "edit" | "view"): Promise<SessionGrant>;
+  document(key: string): Promise<DocumentView | null>;
+  content(key: string, version?: number): Promise<Uint8Array>;
+  forget(key: string): Promise<void>;
+}
+
+export class PersonalApi implements FilesApi {
+  readonly local = false;
   private readonly account: Account;
   private readonly client: ClientInfo;
 
@@ -159,9 +179,11 @@ export class PersonalApi {
  * again before a session ends, and on a reload).
  */
 export class FileSession {
-  readonly api: PersonalApi;
+  readonly api: FilesApi;
   readonly key: string;
   readonly name: string;
+  /** The file's absolute path on disk, when the host knows it (what a local API reads). */
+  readonly path: string | undefined;
   private bytes: Uint8Array;
   private uploadId: string | null = null;
   private uploadedAt = 0;
@@ -169,10 +191,11 @@ export class FileSession {
   version: string;
   appId: string | null = null;
 
-  constructor(api: PersonalApi, key: string, name: string, bytes: Uint8Array) {
+  constructor(api: FilesApi, key: string, name: string, bytes: Uint8Array, path?: string) {
     this.api = api;
     this.key = key;
     this.name = name;
+    this.path = path;
     this.bytes = bytes;
     this.version = sha256(bytes);
   }
@@ -182,6 +205,11 @@ export class FileSession {
     this.bytes = bytes;
     this.version = sha256(bytes);
     this.uploadId = null;
+  }
+
+  /** The bytes the editor opened (or last wrote back). */
+  get content(): Uint8Array {
+    return this.bytes;
   }
 
   /** A token for the editor's frame. An upload is kept 24 hours by MR Office;
@@ -203,7 +231,7 @@ export class FileSession {
   }
 
   private async upload(): Promise<void> {
-    this.uploadId = await this.api.upload(this.name, this.bytes);
+    this.uploadId = await this.api.upload(this.name, this.bytes, this.path);
     this.uploadedAt = Date.now();
   }
 

@@ -1,9 +1,11 @@
-.workspace-leaf-content.mroffice-view, .view-content.mroffice-view { padding: 0; overflow: hidden; position: relative; }
-.mroffice-host { position: absolute; inset: 0; }
+.workspace-leaf-content.mroffice-view, .view-content.mroffice-view { padding: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.mroffice-where { flex: none; padding: 2px 12px; font-size: var(--font-ui-smaller); line-height: 1.5; color: var(--text-muted); border-bottom: 1px solid var(--background-modifier-border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mroffice-where.mroffice-where-local { color: var(--text-success, var(--text-muted)); }
+.mroffice-host { flex: 1 1 auto; min-height: 0; position: relative; }
 .mroffice-host iframe, .mroffice-frame { display: block; width: 100%; height: 100%; border: 0; }
-.mroffice-panel { height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.mroffice-panel { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
 .mroffice-card { max-width: 440px; text-align: center; }
 .mroffice-card h3 { margin: 0 0 8px; word-break: break-all; }
 .mroffice-card p { margin: 0 0 16px; line-height: 1.5; }
-.mroffice-actions { display: flex; gap: 8px; justify-content: center; }
+.mroffice-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .mroffice-card p.mroffice-fine { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-top: 16px; }
