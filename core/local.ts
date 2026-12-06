@@ -96,9 +96,11 @@ export async function findLocalDesktop(env: NodeJS.ProcessEnv = process.env): Pr
 
 /** The desktop app went away or restarted (a new port and token): look for it again. */
 export class LocalDesktopGone extends Error {
+  readonly app: string;
   constructor(app: string) {
     super(`${app} is not running on this computer any more.`);
     this.name = "LocalDesktopGone";
+    this.app = app;
   }
 }
 

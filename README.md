@@ -11,10 +11,10 @@ notes.
   MR Office* opens any of the four.
 - **On this computer only:** when MR Office's desktop app is running, the file
   opens through it. The app reads the file from your vault, its editor runs on
-  this computer, and each save is written straight back to the file. Nothing
-  is uploaded and no sign-in is needed. The first time, the desktop app asks
-  whether Obsidian may open your files in it. A line above the editor says
-  which way the file is open.
+  this computer, and each save is written straight back to the file. No
+  sign-in is needed. The first time, the desktop app asks whether Obsidian may
+  open your files in it. A line above the editor says which way the file is
+  open.
 - **Through your MR Office account:** when the desktop app is not running,
   the first file asks you to sign in to MR Office in your browser (a free
   account works). The sign-in is kept in Obsidian's secret storage, never in
@@ -22,6 +22,9 @@ notes.
 - To make sure a file is never uploaded, turn on *Local only: never upload*
   in the plugin's settings: files then open only through the desktop app.
 - Exports and printed PDFs from the editor are saved next to the file.
+- The plugin and its editor follow Obsidian's language (English, 简体中文, 繁體中文,
+  日本語, 한국어, Deutsch, Français, Español, Português (Brasil), Italiano,
+  Nederlands, Svenska, Dansk, Norsk, Suomi, Bahasa Indonesia, ไทย, Tiếng Việt).
 
 Desktop only (Obsidian 1.11.4 or newer). Support: support@mr-note.com
 
