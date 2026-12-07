@@ -7,7 +7,13 @@
 //  - On this computer, when MR Office's desktop app is running: the app
 //    reads the vault file from its path and serves the editor's frame from
 //    its own address on 127.0.0.1 (../core/local.ts). No sign-in, and
-//    nothing is sent to MR Office's servers.
+//    nothing is sent to MR Office's servers. Installed but not running, the
+//    app is started in the background with its own link (./desktop-app.ts;
+//    the setting "Start the desktop app in the background"), and quits by
+//    itself a while after the plugin's views close (each view says it edits
+//    through the app: LocalApi.presence). Not installed: "Get the desktop
+//    app" downloads this computer's installer in the browser, and the file
+//    opens here by itself once the app runs.
 //  - Otherwise through the person's MR Office account (OAuth in the browser;
 //    the tokens in Obsidian's secret storage, never in the vault): a working
 //    copy of the file is kept there while it is open. The setting "Local
@@ -36,7 +42,8 @@ import { hostname } from "node:os";
 
 import { Account, NotSignedIn, type SecretStore } from "../core/account.ts";
 import { mountEditor, type MountedEditor, type SavedEvent } from "../core/frame.ts";
-import { LocalApi, LocalDesktopGone, findLocalDesktop, type LocalDesktopSearch } from "../core/local.ts";
+import { LocalApi, LocalDesktopGone, findLocalDesktop, type LocalDesktop, type LocalDesktopSearch } from "../core/local.ts";
+import { BACKGROUND_LINK, openDesktopLink, thisComputersDownload } from "./desktop-app.ts";
 import { ApiError, FileSession, PersonalApi, fileKey, sha256, type ClientInfo, type FilesApi } from "../core/personal.ts";
 
 export const VIEW_TYPE = "mroffice-editor";
@@ -45,16 +52,32 @@ const OFFICE_EXTENSIONS = ["docx", "xlsx", "pptx"];
 const AUTOSAVE_MS = 2_000;
 /** How long one look for the desktop app is good for (several views open at once). */
 const DESKTOP_LOOK_MS = 3_000;
-const DOWNLOAD_URL = "https://mroffice.ai/download";
+/** How long a desktop app started in the background has to answer (a launch on a busy computer). */
+const DESKTOP_START_MS = 180_000;
+/** An app that answers it cannot open files for Obsidian for this long after it was started is taken at its word. */
+const DESKTOP_OUTDATED_MS = 45_000;
+/** The app is started again at most this often (several views opening at once share one start). */
+const DESKTOP_WAKE_AGAIN_MS = 30_000;
+/** How often a view waiting for the desktop app looks for it (the person installing or starting it). */
+const DESKTOP_WATCH_MS = 3_000;
+/** How often the plugin tells the app that its views still edit through it. */
+const PRESENCE_MS = 30_000;
+/** What the desktop app answers while its services still start, and how often an open is tried again then (2 s apart). */
+const STARTING_CODES = new Set(["editor_host_unavailable", "editor_host_starting"]);
+const STARTING_RETRIES = 45;
+/** How long the first local open waits before it says the app may be asking the person. */
+const ASKING_HINT_MS = 4_000;
 
 interface Settings {
   url: string;
   openPdf: boolean;
   /** Never the account's working copy: only MR Office's desktop app on this computer. */
   localOnly: boolean;
+  /** Installed but not running, the desktop app is started in the background (no window). */
+  startDesktop: boolean;
 }
 
-const DEFAULTS: Settings = { url: "https://mroffice.ai", openPdf: false, localOnly: false };
+const DEFAULTS: Settings = { url: "https://mroffice.ai", openPdf: false, localOnly: false, startDesktop: true };
 
 /** The plugin's words in Obsidian's language (./i18n.ts); the language is read once, as Obsidian applies a change on restart. */
 const t = translator(getLanguage());
@@ -94,6 +117,16 @@ export default class MrOfficePlugin extends Plugin {
   api!: PersonalApi;
   private pdfRegistered = false;
   private looked: { at: number; search: Promise<LocalDesktopSearch> } | null = null;
+  private waking: { at: number; started: Promise<boolean> } | null = null;
+  /** When this run of the plugin last started the desktop app (an older app opens its window). */
+  private wokeAt = 0;
+  private toldToUpdate = false;
+  private toldAboutAsking = false;
+  /** What each desktop app was last told of the views editing through it, by endpoint. */
+  private presence = new Map<string, { api: LocalApi; open: number }>();
+  private presenceTimer: number | null = null;
+  /** Starts the installed desktop app with its link (tests and checks put their own here). */
+  openDesktopLink: (link: string) => Promise<boolean> = openDesktopLink;
 
   async onload(): Promise<void> {
     this.settings = { ...DEFAULTS, ...((await this.loadData()) as Partial<Settings> | null) };
@@ -162,6 +195,91 @@ export default class MrOfficePlugin extends Plugin {
     const search = findLocalDesktop().catch((): LocalDesktopSearch => ({ status: "none" }));
     this.looked = { at: Date.now(), search };
     return search;
+  }
+
+  /**
+   * The installed desktop app started in the background with its own link
+   * (no window; ./desktop-app.ts): false when it is not installed, or cannot
+   * open files for Obsidian here (Linux). Views asking at once share one start.
+   */
+  wakeDesktop(): Promise<boolean> {
+    if (this.waking && Date.now() - this.waking.at < DESKTOP_WAKE_AGAIN_MS) return this.waking.started;
+    const started = this.openDesktopLink(BACKGROUND_LINK).catch(() => false);
+    this.waking = { at: Date.now(), started };
+    void started.then((yes) => {
+      if (yes) this.wokeAt = Date.now();
+    });
+    return started;
+  }
+
+  /**
+   * Looks for the desktop app until it opens files for Obsidian, for up to
+   * ``timeoutMs`` (``gone``: the view stopped waiting). An app that keeps
+   * answering it cannot (an older version) is taken at its word after a while.
+   */
+  async waitForDesktop(timeoutMs: number, gone: () => boolean): Promise<LocalDesktopSearch> {
+    const until = Date.now() + timeoutMs;
+    let outdatedSince = 0;
+    for (;;) {
+      const search = await this.localDesktop(true);
+      if (gone() || search.status === "found") return search;
+      if (search.status === "outdated") {
+        outdatedSince ||= Date.now();
+        if (Date.now() - outdatedSince >= DESKTOP_OUTDATED_MS) return search;
+      } else outdatedSince = 0;
+      if (Date.now() >= until) return search;
+      await new Promise((resolve) => window.setTimeout(resolve, 1_000));
+    }
+  }
+
+  /** A view opened a file through ``desktop``: an older app this plugin started opened its window, which the person is told once. */
+  foundDesktop(desktop: LocalDesktop): void {
+    if (desktop.background || this.toldToUpdate || !this.wokeAt || Date.now() - this.wokeAt > DESKTOP_START_MS + 60_000) return;
+    this.toldToUpdate = true;
+    new Notice(`MR Office: ${t("updateForBackground", { app: desktop.app, version: desktop.version })}`, 12_000);
+  }
+
+  /** Once a run: the first local open is slow, perhaps the app asking the person whether Obsidian may open files in it. */
+  hintAsking(app: string): void {
+    if (this.toldAboutAsking) return;
+    this.toldAboutAsking = true;
+    new Notice(`MR Office: ${t("answerDesktop", { app })}`, 10_000);
+  }
+
+  /**
+   * Tells each desktop app how many views edit through it (a view with its
+   * editor open, unsaved changes or a save being written), at once when that
+   * changes and every half minute while any do; 0 once none does. An app
+   * started for the plugin alone quits a while after that.
+   */
+  notePresence(again = false): void {
+    const now = new Map<string, { api: LocalApi; open: number }>();
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+      const view = leaf.view;
+      const api = view instanceof MrOfficeView ? view.localUse() : null;
+      if (!api) continue;
+      const entry = now.get(api.desktop.endpoint) ?? { api, open: 0 };
+      entry.open += 1;
+      now.set(api.desktop.endpoint, entry);
+    }
+    for (const [endpoint, last] of this.presence) if (!now.has(endpoint)) void last.api.presence(0);
+    for (const [endpoint, entry] of now) {
+      if (again || this.presence.get(endpoint)?.open !== entry.open) void entry.api.presence(entry.open);
+    }
+    this.presence = now;
+    if (now.size && this.presenceTimer === null) this.presenceTimer = window.setInterval(() => this.notePresence(true), PRESENCE_MS);
+    else if (!now.size && this.presenceTimer !== null) {
+      window.clearInterval(this.presenceTimer);
+      this.presenceTimer = null;
+    }
+  }
+
+  onunload(): void {
+    if (this.presenceTimer !== null) window.clearInterval(this.presenceTimer);
+    this.presenceTimer = null;
+    // Obsidian closing, or the plugin turned off: the views are gone.
+    for (const entry of this.presence.values()) void entry.api.presence(0);
+    this.presence.clear();
   }
 
   restartViews(which: (view: MrOfficeView) => boolean = () => true): void {
@@ -235,8 +353,15 @@ export class MrOfficeView extends FileView {
   private timer: number | null = null;
   private writes: Promise<unknown> = Promise.resolve();
   private writtenVersion: number | null = null;
+  private writing = 0;
   private readyListeners: (() => void)[] = [];
   private starts = 0;
+  /** Opens tried again while a desktop app just started was still starting its services (an older app says it is ready too soon). */
+  private startingRetries = 0;
+  /** An open is tried again in a moment: the editor's own report of the refusal is not shown meanwhile. */
+  private retrying = false;
+  /** Looking for the desktop app while a screen asks for it (the person installing or starting it). */
+  private watch: number | null = null;
   private where!: HTMLElement;
   private host!: HTMLElement;
   private panel!: HTMLElement;
@@ -267,6 +392,13 @@ export class MrOfficeView extends FileView {
   /** Whether the open editor runs on this computer (the desktop app); null with no editor open. */
   get local(): boolean | null {
     return this.editor && this.session ? this.session.api.local : null;
+  }
+
+  /** The desktop app this view edits through now (its editor open, unsaved changes, a save being written), or null. */
+  localUse(): LocalApi | null {
+    const api = this.session?.api;
+    if (!(api instanceof LocalApi)) return null;
+    return this.editor || this.modified || this.writing > 0 ? api : null;
   }
 
   async onOpen(): Promise<void> {
@@ -303,15 +435,30 @@ export class MrOfficeView extends FileView {
   async onUnloadFile(): Promise<void> {
     if (this.modified) await this.save(false).catch(() => undefined);
     this.starts += 1;
+    this.stopWatching();
     await this.unmount();
+    await this.writes;
     this.session = null;
     this.source = null;
+    this.plugin.notePresence();
   }
 
   async onClose(): Promise<void> {
     if (this.timer !== null) window.clearTimeout(this.timer);
+    // Closed within the moment before an edit's autosave: saved and written now, while the editor's
+    // frame is still there. (Obsidian takes a closed tab's page away before onClose, and a frame no
+    // longer on the page cannot save: then this is skipped, never waited for.)
+    if (this.editor && this.modified && this.host?.isConnected) {
+      await Promise.race([this.save(false), new Promise((resolve) => window.setTimeout(resolve, 5_000))]).catch(() => undefined);
+    }
     this.starts += 1;
+    this.stopWatching();
     await this.unmount();
+    await this.writes;
+    // Nothing of this view edits through the desktop app any more: an app started for the plugin may quit.
+    this.modified = false;
+    this.session = null;
+    this.plugin.notePresence();
   }
 
   private theme(): "light" | "dark" {
@@ -319,6 +466,7 @@ export class MrOfficeView extends FileView {
   }
 
   private show(text: string, actions: { label: string; run: () => void; primary?: boolean }[] = [], fine?: string): void {
+    this.stopWatching();
     this.where.hide();
     this.host.hide();
     this.panel.show();
@@ -336,52 +484,105 @@ export class MrOfficeView extends FileView {
 
   /**
    * Opens the file where it may be opened: in MR Office's desktop app on this
-   * computer when it runs; else, unless "Local only" refuses it, through the
-   * person's MR Office account (signed in: the editor; not: the sign-in screen).
+   * computer when it runs, or when it is installed and can be started in the
+   * background (the setting, on by default); else, unless "Local only"
+   * refuses it, through the person's MR Office account (signed in: the
+   * editor; not: the sign-in screen). A screen that asks for the desktop app
+   * goes on looking for it, and the file opens as soon as it runs.
    */
   async start(): Promise<void> {
     const source = this.source;
     if (!source) return;
     const turn = (this.starts += 1);
     const previous = this.session;
+    this.retrying = false;
+    this.stopWatching();
     await this.unmount();
     this.session = null;
     // "Local only" turned on over a file open through the account: its working copy there goes.
     if (this.plugin.settings.localOnly && previous && !previous.api.local) await previous.api.forget(previous.key).catch(() => undefined);
-    const search = await this.plugin.localDesktop(true);
-    if (turn !== this.starts || source !== this.source) return;
-    const again = { label: t("tryAgain"), run: () => void this.start() };
+    const gone = () => turn !== this.starts || source !== this.source;
+    let search = await this.plugin.localDesktop(true);
+    if (gone()) return;
+    // Not running: started in the background when it is installed, and waited for.
+    let installed: boolean | null = null;
+    if (source.path && (search.status === "starting" || (search.status === "none" && this.plugin.settings.startDesktop))) {
+      installed = search.status === "starting" || (await this.plugin.wakeDesktop());
+      if (gone()) return;
+      if (installed) {
+        this.show(t("startingDesktop"));
+        search = await this.plugin.waitForDesktop(DESKTOP_START_MS, gone);
+        if (gone()) return;
+      }
+    }
     if (search.status === "found" && source.path) {
       this.mountOn(source, new LocalApi(search.desktop, this.plugin.client), t("here", { app: search.desktop.app }));
+      this.plugin.foundDesktop(search.desktop);
       return;
     }
+    const again = { label: t("tryAgain"), run: () => void this.start() };
+    const download = thisComputersDownload(getLanguage() || navigator.language || "en");
+    // Its installer for this computer, downloaded in the browser (never by the plugin), unless it is installed.
+    const get = download && (installed !== true || search.status === "outdated") ? [{ label: t("getDesktop"), run: () => void window.open(download.url) }] : [];
     const outdated =
       search.status === "outdated" ? t("outdated", { app: search.app, version: search.version }) : "";
+    // Which screen: the app runs but is too old; Linux (no desktop app that opens files for Obsidian);
+    // not installed (its link opened nothing); or installed and not running.
+    const missing = !outdated && installed === false;
+    const linux = !download && !outdated;
+    const fine = (text: string) =>
+      [text, !outdated && download && installed !== true ? t("downloadFine", { file: download.file }) : ""]
+        .filter(Boolean)
+        .join(" ")
+        // No space after a full stop of Chinese or Japanese.
+        .replace(/([。！？」』）])\s+/g, "$1");
     if (this.plugin.settings.localOnly) {
       this.show(
-        outdated || t("startDesktop"),
-        [
-          { ...again, primary: true },
-          { label: t("getDesktop"), run: () => void window.open(DOWNLOAD_URL) },
-        ],
-        t("localOnlyFine", { setting: t("localOnlyName") }),
+        outdated || (linux ? t("linuxDesktop") : missing ? t("notInstalledLocal") : `${t("startDesktop")} ${t("opensByItself")}`),
+        linux ? [{ ...again, primary: true }] : [...get.map((action) => ({ ...action, primary: true })), again],
+        fine(t("localOnlyFine", { setting: t("localOnlyName") })),
       );
+      this.watchForDesktop(turn, search.status);
       return;
     }
     if (!(await this.plugin.account.credentials())) {
-      if (turn !== this.starts) return;
+      if (gone()) return;
       this.show(
-        t("notRunning"),
-        [
-          { label: t("signInToMrOffice"), primary: true, run: () => void this.plugin.signIn() },
-          { ...again, label: t("iStartedIt") },
-        ],
-        `${outdated ? `${outdated} ` : ""}${t("accountFine", { setting: t("localOnlyName") })}`,
+        linux ? `${t("linuxDesktop")} ${t("linuxSignIn")}` : missing ? t("notInstalled") : `${t("notRunning")} ${t("opensByItself")}`,
+        [{ label: t("signInToMrOffice"), primary: true, run: () => void this.plugin.signIn() }, ...get, ...(linux ? [] : [again])],
+        fine(`${outdated ? `${outdated} ` : ""}${t("accountFine", { setting: t("localOnlyName") })}`),
       );
+      this.watchForDesktop(turn, search.status);
       return;
     }
-    if (turn !== this.starts) return;
+    if (gone()) return;
     this.mountOn(source, this.plugin.api, t("throughAccount"));
+  }
+
+  /**
+   * While a screen asks for the desktop app: looks for it every few seconds
+   * (the person installing it, starting it, updating it), and opens the file
+   * through it as soon as it can (``shown``: what was found when the screen
+   * was drawn; anything else draws it again).
+   */
+  private watchForDesktop(turn: number, shown: LocalDesktopSearch["status"]): void {
+    this.stopWatching();
+    if (!this.source?.path) return;
+    const look = async () => {
+      if (turn !== this.starts) return this.stopWatching();
+      const search = await this.plugin.localDesktop(true);
+      if (turn !== this.starts) return;
+      if (search.status === "found" || (search.status !== shown && search.status !== "starting")) {
+        this.stopWatching();
+        void this.start();
+      }
+    };
+    this.watch = window.setInterval(() => void look(), DESKTOP_WATCH_MS);
+  }
+
+  private stopWatching(): void {
+    if (this.watch !== null) window.clearInterval(this.watch);
+    this.watch = null;
   }
 
   /** start(), after the open editor's edits are saved and written (a setting or the sign-in changed under it). */
@@ -406,16 +607,29 @@ export class MrOfficeView extends FileView {
       theme: this.theme(),
       title: session.name,
       token: async () => {
+        // The first local open may wait for the person to allow Obsidian in the app.
+        const hint = api instanceof LocalApi ? window.setTimeout(() => this.plugin.hintAsking(api.desktop.app), ASKING_HINT_MS) : null;
         try {
           return (await session.token()).token;
         } catch (error) {
           if (error instanceof NotSignedIn) void this.start();
-          else if (error instanceof LocalDesktopGone) this.failed(t("desktopGone", { app: error.app }));
+          else if (api instanceof LocalApi && error instanceof ApiError && STARTING_CODES.has(error.code) && this.startingRetries < STARTING_RETRIES) {
+            // The app answers before its services do (MR Office 0.1.11 started by its link): opened again in a moment.
+            this.startingRetries += 1;
+            this.retrying = true;
+            void this.unmount().then(() => {
+              this.show(t("startingDesktop"));
+              window.setTimeout(() => void this.start(), 2_000);
+            });
+          } else if (error instanceof LocalDesktopGone) this.failed(t("desktopGone", { app: error.app }));
           else if (error instanceof ApiError) this.failed(error.message);
           throw error;
+        } finally {
+          if (hint !== null) window.clearTimeout(hint);
         }
       },
       onReady: () => {
+        this.startingRetries = 0;
         const listeners = this.readyListeners;
         this.readyListeners = [];
         for (const listener of listeners) listener();
@@ -431,9 +645,11 @@ export class MrOfficeView extends FileView {
       },
       onDownload: (download) => void this.download(download),
     });
+    this.plugin.notePresence();
   }
 
   private failed(message: string): void {
+    if (this.retrying) return;
     void this.unmount().then(() => this.show(message, [{ label: t("tryAgain"), run: () => void this.start() }]));
   }
 
@@ -442,6 +658,7 @@ export class MrOfficeView extends FileView {
     this.editor = null;
     this.host?.empty();
     if (editor) await editor.destroy().catch(() => undefined);
+    if (editor) this.plugin.notePresence();
   }
 
   /** Resolves when the editor has the file open (tests, commands). */
@@ -491,7 +708,11 @@ export class MrOfficeView extends FileView {
       this.writtenVersion = saved.version;
       await this.app.vault.modifyBinary(file, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
     };
-    const next = this.writes.then(run, run);
+    this.writing += 1;
+    const next = this.writes.then(run, run).finally(() => {
+      this.writing -= 1;
+      if (!this.editor) this.plugin.notePresence();
+    });
     this.writes = next.catch(() => undefined);
     return next;
   }
@@ -545,6 +766,7 @@ class MrOfficeSettings extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
       { name: t("localOnlyName"), desc: t("localOnlyDesc"), aliases: ["offline", "desktop app", "privacy", "upload"], control: { type: "toggle", key: "localOnly", defaultValue: DEFAULTS.localOnly } },
+      { name: t("startDesktopName"), desc: t("startDesktopDesc"), aliases: ["desktop app", "background", "start", "launch"], control: { type: "toggle", key: "startDesktop", defaultValue: DEFAULTS.startDesktop } },
       { name: t("pdfName"), desc: t("pdfDesc"), aliases: ["pdf"], control: { type: "toggle", key: "openPdf", defaultValue: DEFAULTS.openPdf } },
       { name: t("accountName"), desc: t("accountDesc"), aliases: ["sign in", "sign out", "login"], render: (setting) => this.accountRow(setting) },
       { name: t("urlName"), desc: t("urlDesc"), control: { type: "text", key: "url", placeholder: DEFAULTS.url, defaultValue: DEFAULTS.url } },
@@ -556,7 +778,7 @@ class MrOfficeSettings extends PluginSettingTab {
   }
 
   async setControlValue(key: string, value: unknown): Promise<void> {
-    if (key === "localOnly" || key === "openPdf") await this.plugin.changeSetting(key, value === true);
+    if (key === "localOnly" || key === "openPdf" || key === "startDesktop") await this.plugin.changeSetting(key, value === true);
     else if (key === "url") await this.plugin.changeSetting("url", (typeof value === "string" ? value.trim() : "") || DEFAULTS.url);
   }
 
@@ -597,6 +819,10 @@ class MrOfficeSettings extends PluginSettingTab {
       .setName(t("localOnlyName"))
       .setDesc(t("localOnlyDesc"))
       .addToggle((toggle) => toggle.setValue(this.plugin.settings.localOnly).onChange((value) => this.plugin.changeSetting("localOnly", value)));
+    new Setting(containerEl)
+      .setName(t("startDesktopName"))
+      .setDesc(t("startDesktopDesc"))
+      .addToggle((toggle) => toggle.setValue(this.plugin.settings.startDesktop).onChange((value) => this.plugin.changeSetting("startDesktop", value)));
     new Setting(containerEl)
       .setName(t("pdfName"))
       .setDesc(t("pdfDesc"))

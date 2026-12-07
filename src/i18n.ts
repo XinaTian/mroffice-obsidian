@@ -37,7 +37,6 @@ const EN = {
   notRunning:
     "The MR Office desktop app is not running on this computer. Start it to edit this file here, or sign in to edit it through your MR Office account.",
   signInToMrOffice: "Sign in to MR Office",
-  iStartedIt: "I started the desktop app",
   accountFine:
     "Through your account, MR Office opens in your browser to sign in, and while the file is open a working copy of it is kept in your MR Office account; each save is written back to your vault. To make sure a file is never uploaded, turn on “{setting}” in this plugin's settings.",
   throughAccount:
@@ -48,6 +47,17 @@ const EN = {
   changedOnDisk: "{name} changed while you were editing it; your next save overwrites it.",
   savedPath: "saved {path}",
   desktopGone: "{app} is not running on this computer any more.",
+  startDesktopName: "Start the desktop app in the background",
+  startDesktopDesc: "When the MR Office desktop app is installed but not running, start it without a window to edit files on this computer. It quits by itself a few minutes after you close the last file, unless you opened its window yourself. Off: start the desktop app yourself.",
+  startingDesktop: "Starting the MR Office desktop app in the background…",
+  opensByItself: "The file opens here by itself as soon as the desktop app runs.",
+  notInstalled: "To edit this file on this computer, get the MR Office desktop app: once it is installed and running, the file opens here by itself. Or sign in to edit it through your MR Office account.",
+  notInstalledLocal: "Get the MR Office desktop app to edit this file on this computer: once it is installed and running, the file opens here by itself.",
+  linuxDesktop: "The MR Office desktop app for Linux cannot open files for Obsidian yet.",
+  linuxSignIn: "Sign in to edit this file through your MR Office account.",
+  downloadFine: "“Get the desktop app” downloads {file} in your browser; install it and start it once.",
+  updateForBackground: "{app} {version} opened its window to open the file. Update it to have it start in the background, without a window.",
+  answerDesktop: "if {app} asks whether Obsidian may open your files in it, answer it in its window.",
 };
 
 export type TextKey = keyof typeof EN;
@@ -85,7 +95,6 @@ const ZH: Table = {
   localOnlyFine: "插件设置里开启了“{setting}”：文件从不发送到 MR Office 的服务器，所以只能通过桌面版在这台电脑上编辑。",
   notRunning: "这台电脑上没有运行 MR Office 桌面版。启动它就能在这里编辑这个文件，也可以登录，通过你的 MR Office 账号编辑。",
   signInToMrOffice: "登录 MR Office",
-  iStartedIt: "我已启动桌面版",
   accountFine:
     "通过账号编辑时，MR Office 会在浏览器里打开让你登录；文件打开期间，你的 MR Office 账号里会保留一份工作副本，每次保存都会写回你的仓库。要确保文件从不上传，请在插件设置里开启“{setting}”。",
   throughAccount: "通过你的 MR Office 账号编辑：文件打开期间账号里保留一份工作副本。启动 MR Office 桌面版即可在这台电脑上编辑。",
@@ -95,6 +104,17 @@ const ZH: Table = {
   changedOnDisk: "你编辑期间 {name} 在别处被改动了，下次保存会覆盖它。",
   savedPath: "已保存 {path}",
   desktopGone: "{app} 已不在这台电脑上运行。",
+  startDesktopName: "在后台启动桌面版",
+  startDesktopDesc: "MR Office 桌面版已安装但没有运行时，不打开窗口直接在后台启动它，在这台电脑上编辑文件。关掉最后一个文件几分钟后它会自动退出（你自己打开过它的窗口则不会）。关闭：需要你自己启动桌面版。",
+  startingDesktop: "正在后台启动 MR Office 桌面版…",
+  opensByItself: "桌面版一运行，文件就会自动在这里打开。",
+  notInstalled: "要在这台电脑上编辑这个文件，请获取 MR Office 桌面版：安装并运行后，文件会自动在这里打开。也可以登录，通过你的 MR Office 账号编辑。",
+  notInstalledLocal: "获取 MR Office 桌面版即可在这台电脑上编辑这个文件：安装并运行后，文件会自动在这里打开。",
+  linuxDesktop: "Linux 版 MR Office 桌面版暂时还不能为 Obsidian 打开文件。",
+  linuxSignIn: "登录后可以通过你的 MR Office 账号编辑这个文件。",
+  downloadFine: "“获取桌面版”会在浏览器里下载 {file}；安装后启动一次即可。",
+  updateForBackground: "{app} {version} 打开了窗口来打开文件。更新它之后，它会在后台启动，不再弹出窗口。",
+  answerDesktop: "如果 {app} 询问是否允许 Obsidian 用它打开你的文件，请在它的窗口里回答。",
 };
 
 const ZH_TW: Table = {
@@ -129,7 +149,6 @@ const ZH_TW: Table = {
   localOnlyFine: "外掛設定裡開啟了「{setting}」：檔案從不傳送到 MR Office 的伺服器，所以只能透過桌面版在這台電腦上編輯。",
   notRunning: "這台電腦上沒有執行 MR Office 桌面版。啟動它就能在這裡編輯這個檔案，也可以登入，透過你的 MR Office 帳號編輯。",
   signInToMrOffice: "登入 MR Office",
-  iStartedIt: "我已啟動桌面版",
   accountFine:
     "透過帳號編輯時，MR Office 會在瀏覽器裡開啟讓你登入；檔案開啟期間，你的 MR Office 帳號裡會保留一份工作副本，每次儲存都會寫回你的儲存庫。要確保檔案從不上傳，請在外掛設定裡開啟「{setting}」。",
   throughAccount: "透過你的 MR Office 帳號編輯：檔案開啟期間帳號裡保留一份工作副本。啟動 MR Office 桌面版即可在這台電腦上編輯。",
@@ -139,6 +158,17 @@ const ZH_TW: Table = {
   changedOnDisk: "你編輯期間 {name} 在別處被修改了，下次儲存會覆寫它。",
   savedPath: "已儲存 {path}",
   desktopGone: "{app} 已不在這台電腦上執行。",
+  startDesktopName: "在背景啟動桌面版",
+  startDesktopDesc: "MR Office 桌面版已安裝但沒有執行時，不開啟視窗直接在背景啟動它，在這台電腦上編輯檔案。關閉最後一個檔案幾分鐘後它會自動結束（你自己開過它的視窗則不會）。關閉：需要你自己啟動桌面版。",
+  startingDesktop: "正在背景啟動 MR Office 桌面版…",
+  opensByItself: "桌面版一執行，檔案就會自動在這裡開啟。",
+  notInstalled: "要在這台電腦上編輯這個檔案，請取得 MR Office 桌面版：安裝並執行後，檔案會自動在這裡開啟。也可以登入，透過你的 MR Office 帳號編輯。",
+  notInstalledLocal: "取得 MR Office 桌面版即可在這台電腦上編輯這個檔案：安裝並執行後，檔案會自動在這裡開啟。",
+  linuxDesktop: "Linux 版 MR Office 桌面版暫時還不能為 Obsidian 開啟檔案。",
+  linuxSignIn: "登入後可以透過你的 MR Office 帳號編輯這個檔案。",
+  downloadFine: "「取得桌面版」會在瀏覽器裡下載 {file}；安裝後啟動一次即可。",
+  updateForBackground: "{app} {version} 開啟了視窗來開啟檔案。更新它之後，它會在背景啟動，不再跳出視窗。",
+  answerDesktop: "如果 {app} 詢問是否允許 Obsidian 用它開啟你的檔案，請在它的視窗裡回答。",
 };
 
 const JA: Table = {
@@ -175,7 +205,6 @@ const JA: Table = {
   notRunning:
     "このコンピューターで MR Office デスクトップアプリが実行されていません。起動するとここでこのファイルを編集できます。または、サインインして MR Office アカウントで編集できます。",
   signInToMrOffice: "MR Office にサインイン",
-  iStartedIt: "デスクトップアプリを起動しました",
   accountFine:
     "アカウントで編集する場合、サインインのためにブラウザーで MR Office が開き、ファイルを開いている間は MR Office アカウントに作業用コピーが保持されます。保存のたびに保管庫へ書き戻されます。ファイルを一切アップロードしないようにするには、このプラグインの設定で「{setting}」をオンにしてください。",
   throughAccount:
@@ -186,6 +215,17 @@ const JA: Table = {
   changedOnDisk: "編集中に {name} が変更されました。次の保存で上書きされます。",
   savedPath: "{path} を保存しました",
   desktopGone: "{app} はこのコンピューターで実行されていません。",
+  startDesktopName: "デスクトップアプリをバックグラウンドで起動",
+  startDesktopDesc: "MR Office デスクトップアプリがインストール済みで起動していないとき、ウインドウを開かずにバックグラウンドで起動し、このコンピューターでファイルを編集します。最後のファイルを閉じて数分後に自動で終了します（自分でウインドウを開いた場合を除く）。オフ：デスクトップアプリを自分で起動します。",
+  startingDesktop: "MR Office デスクトップアプリをバックグラウンドで起動しています…",
+  opensByItself: "デスクトップアプリが起動すると、ファイルはここで自動的に開きます。",
+  notInstalled: "このコンピューターでこのファイルを編集するには、MR Office デスクトップアプリを入手してください。インストールして起動すると、ファイルはここで自動的に開きます。MR Office アカウントにサインインして編集することもできます。",
+  notInstalledLocal: "MR Office デスクトップアプリを入手すると、このコンピューターでこのファイルを編集できます。インストールして起動すると、ファイルはここで自動的に開きます。",
+  linuxDesktop: "Linux 版の MR Office デスクトップアプリは、まだ Obsidian のファイルを開けません。",
+  linuxSignIn: "MR Office アカウントにサインインすると、このファイルを編集できます。",
+  downloadFine: "「デスクトップアプリを入手」でブラウザーに {file} がダウンロードされます。インストールして一度起動してください。",
+  updateForBackground: "{app} {version} はファイルを開くためにウインドウを開きました。アップデートすると、ウインドウを開かずにバックグラウンドで起動します。",
+  answerDesktop: "{app} が Obsidian にファイルを開かせてよいか尋ねたら、そのウインドウで答えてください。",
 };
 
 const KO: Table = {
@@ -222,7 +262,6 @@ const KO: Table = {
   notRunning:
     "이 컴퓨터에서 MR Office 데스크톱 앱이 실행되고 있지 않습니다. 앱을 실행하면 여기서 이 파일을 편집할 수 있고, 로그인하여 MR Office 계정으로 편집할 수도 있습니다.",
   signInToMrOffice: "MR Office에 로그인",
-  iStartedIt: "데스크톱 앱을 실행했습니다",
   accountFine:
     "계정으로 편집하면 로그인을 위해 브라우저에서 MR Office가 열리고, 파일이 열려 있는 동안 MR Office 계정에 작업용 사본이 보관됩니다. 저장할 때마다 보관소에 다시 기록됩니다. 파일을 절대 업로드하지 않으려면 이 플러그인 설정에서 “{setting}”을(를) 켜세요.",
   throughAccount:
@@ -233,6 +272,17 @@ const KO: Table = {
   changedOnDisk: "편집하는 동안 {name}이(가) 변경되었습니다. 다음에 저장하면 덮어씁니다.",
   savedPath: "{path} 저장됨",
   desktopGone: "{app}이(가) 이 컴퓨터에서 더 이상 실행되고 있지 않습니다.",
+  startDesktopName: "데스크톱 앱을 백그라운드에서 실행",
+  startDesktopDesc: "MR Office 데스크톱 앱이 설치되어 있지만 실행 중이 아니면, 창 없이 백그라운드에서 실행해 이 컴퓨터에서 파일을 편집합니다. 마지막 파일을 닫고 몇 분 뒤 스스로 종료됩니다(직접 창을 연 경우 제외). 끄면 데스크톱 앱을 직접 실행해야 합니다.",
+  startingDesktop: "MR Office 데스크톱 앱을 백그라운드에서 실행하는 중…",
+  opensByItself: "데스크톱 앱이 실행되면 파일이 여기서 자동으로 열립니다.",
+  notInstalled: "이 컴퓨터에서 이 파일을 편집하려면 MR Office 데스크톱 앱을 받으세요. 설치하고 실행하면 파일이 여기서 자동으로 열립니다. MR Office 계정에 로그인해 편집할 수도 있습니다.",
+  notInstalledLocal: "MR Office 데스크톱 앱을 받으면 이 컴퓨터에서 이 파일을 편집할 수 있습니다. 설치하고 실행하면 파일이 여기서 자동으로 열립니다.",
+  linuxDesktop: "Linux용 MR Office 데스크톱 앱은 아직 Obsidian의 파일을 열 수 없습니다.",
+  linuxSignIn: "MR Office 계정에 로그인하면 이 파일을 편집할 수 있습니다.",
+  downloadFine: "“데스크톱 앱 받기”를 누르면 브라우저에서 {file}이(가) 다운로드됩니다. 설치한 뒤 한 번 실행하세요.",
+  updateForBackground: "{app} {version}이(가) 파일을 열기 위해 창을 열었습니다. 업데이트하면 창 없이 백그라운드에서 실행됩니다.",
+  answerDesktop: "{app}이(가) Obsidian이 파일을 열어도 되는지 물으면 그 창에서 답해 주세요.",
 };
 
 const DE: Table = {
@@ -269,7 +319,6 @@ const DE: Table = {
   notRunning:
     "Die MR Office Desktop-App läuft auf diesem Computer nicht. Starte sie, um diese Datei hier zu bearbeiten, oder melde dich an, um sie über dein MR Office-Konto zu bearbeiten.",
   signInToMrOffice: "Bei MR Office anmelden",
-  iStartedIt: "Ich habe die Desktop-App gestartet",
   accountFine:
     "Über dein Konto öffnet sich MR Office zum Anmelden im Browser, und solange die Datei geöffnet ist, wird eine Arbeitskopie in deinem MR Office-Konto behalten; jedes Speichern wird in deinen Tresor zurückgeschrieben. Damit eine Datei nie hochgeladen wird, schalte „{setting}“ in den Einstellungen dieses Plugins ein.",
   throughAccount:
@@ -280,6 +329,17 @@ const DE: Table = {
   changedOnDisk: "{name} wurde geändert, während du sie bearbeitet hast; dein nächstes Speichern überschreibt sie.",
   savedPath: "{path} gespeichert",
   desktopGone: "{app} läuft auf diesem Computer nicht mehr.",
+  startDesktopName: "Desktop-App im Hintergrund starten",
+  startDesktopDesc: "Ist die MR Office Desktop-App installiert, läuft aber nicht, wird sie ohne Fenster im Hintergrund gestartet, um Dateien auf diesem Computer zu bearbeiten. Einige Minuten nachdem du die letzte Datei geschlossen hast, beendet sie sich selbst – außer du hast ihr Fenster selbst geöffnet. Aus: Du startest die Desktop-App selbst.",
+  startingDesktop: "Die MR Office Desktop-App wird im Hintergrund gestartet …",
+  opensByItself: "Die Datei öffnet sich hier von selbst, sobald die Desktop-App läuft.",
+  notInstalled: "Um diese Datei auf diesem Computer zu bearbeiten, lade die MR Office Desktop-App herunter: Sobald sie installiert ist und läuft, öffnet sich die Datei hier von selbst. Oder melde dich an, um sie über dein MR Office-Konto zu bearbeiten.",
+  notInstalledLocal: "Lade die MR Office Desktop-App herunter, um diese Datei auf diesem Computer zu bearbeiten: Sobald sie installiert ist und läuft, öffnet sich die Datei hier von selbst.",
+  linuxDesktop: "Die MR Office Desktop-App für Linux kann noch keine Dateien für Obsidian öffnen.",
+  linuxSignIn: "Melde dich an, um diese Datei über dein MR Office-Konto zu bearbeiten.",
+  downloadFine: "„Desktop-App herunterladen“ lädt {file} in deinem Browser herunter; installiere sie und starte sie einmal.",
+  updateForBackground: "{app} {version} hat sein Fenster geöffnet, um die Datei zu öffnen. Aktualisiere die App, damit sie im Hintergrund ohne Fenster startet.",
+  answerDesktop: "wenn {app} fragt, ob Obsidian deine Dateien darin öffnen darf, antworte in seinem Fenster.",
 };
 
 const FR: Table = {
@@ -316,7 +376,6 @@ const FR: Table = {
   notRunning:
     "L’application de bureau MR Office n’est pas lancée sur cet ordinateur. Lancez-la pour modifier ce fichier ici, ou connectez-vous pour le modifier via votre compte MR Office.",
   signInToMrOffice: "Se connecter à MR Office",
-  iStartedIt: "J’ai lancé l’application de bureau",
   accountFine:
     "Via votre compte, MR Office s’ouvre dans votre navigateur pour la connexion et, tant que le fichier est ouvert, une copie de travail est gardée dans votre compte MR Office ; chaque enregistrement est réécrit dans votre coffre. Pour qu’un fichier ne soit jamais envoyé, activez « {setting} » dans les réglages de cette extension.",
   throughAccount:
@@ -327,6 +386,17 @@ const FR: Table = {
   changedOnDisk: "{name} a été modifié pendant que vous le modifiiez ; votre prochain enregistrement l’écrasera.",
   savedPath: "{path} enregistré",
   desktopGone: "{app} n’est plus lancé sur cet ordinateur.",
+  startDesktopName: "Lancer l’application de bureau en arrière-plan",
+  startDesktopDesc: "Quand l’application de bureau MR Office est installée mais pas lancée, elle démarre en arrière-plan, sans fenêtre, pour modifier les fichiers sur cet ordinateur. Elle se ferme d’elle-même quelques minutes après la fermeture du dernier fichier, sauf si vous avez ouvert sa fenêtre vous-même. Désactivé : vous lancez l’application de bureau vous-même.",
+  startingDesktop: "Lancement de l’application de bureau MR Office en arrière-plan…",
+  opensByItself: "Le fichier s’ouvre ici tout seul dès que l’application de bureau est lancée.",
+  notInstalled: "Pour modifier ce fichier sur cet ordinateur, obtenez l’application de bureau MR Office : une fois installée et lancée, le fichier s’ouvre ici tout seul. Vous pouvez aussi vous connecter pour le modifier via votre compte MR Office.",
+  notInstalledLocal: "Obtenez l’application de bureau MR Office pour modifier ce fichier sur cet ordinateur : une fois installée et lancée, le fichier s’ouvre ici tout seul.",
+  linuxDesktop: "L’application de bureau MR Office pour Linux ne peut pas encore ouvrir de fichiers pour Obsidian.",
+  linuxSignIn: "Connectez-vous pour modifier ce fichier via votre compte MR Office.",
+  downloadFine: "« Obtenir l’application de bureau » télécharge {file} dans votre navigateur ; installez-la et lancez-la une fois.",
+  updateForBackground: "{app} {version} a ouvert sa fenêtre pour ouvrir le fichier. Mettez-la à jour pour qu’elle démarre en arrière-plan, sans fenêtre.",
+  answerDesktop: "si {app} demande si Obsidian peut ouvrir vos fichiers avec elle, répondez dans sa fenêtre.",
 };
 
 const ES: Table = {
@@ -363,7 +433,6 @@ const ES: Table = {
   notRunning:
     "La aplicación de escritorio de MR Office no está abierta en este equipo. Ábrela para editar aquí este archivo, o inicia sesión para editarlo con tu cuenta de MR Office.",
   signInToMrOffice: "Iniciar sesión en MR Office",
-  iStartedIt: "Ya abrí la aplicación de escritorio",
   accountFine:
     "Con tu cuenta, MR Office se abre en el navegador para iniciar sesión y, mientras el archivo está abierto, se guarda una copia de trabajo en tu cuenta de MR Office; cada guardado se escribe de vuelta en tu bóveda. Para que un archivo nunca se suba, activa «{setting}» en los ajustes de este plugin.",
   throughAccount:
@@ -374,6 +443,17 @@ const ES: Table = {
   changedOnDisk: "{name} cambió mientras lo editabas; tu próximo guardado lo sobrescribirá.",
   savedPath: "guardado {path}",
   desktopGone: "{app} ya no está abierta en este equipo.",
+  startDesktopName: "Abrir la aplicación de escritorio en segundo plano",
+  startDesktopDesc: "Si la aplicación de escritorio de MR Office está instalada pero no abierta, se abre en segundo plano, sin ventana, para editar archivos en este equipo. Se cierra sola unos minutos después de cerrar el último archivo, salvo que hayas abierto tú su ventana. Desactivado: abres tú la aplicación de escritorio.",
+  startingDesktop: "Abriendo la aplicación de escritorio de MR Office en segundo plano…",
+  opensByItself: "El archivo se abrirá aquí solo en cuanto la aplicación de escritorio esté abierta.",
+  notInstalled: "Para editar este archivo en este equipo, descarga la aplicación de escritorio de MR Office: cuando esté instalada y abierta, el archivo se abrirá aquí solo. O inicia sesión para editarlo con tu cuenta de MR Office.",
+  notInstalledLocal: "Descarga la aplicación de escritorio de MR Office para editar este archivo en este equipo: cuando esté instalada y abierta, el archivo se abrirá aquí solo.",
+  linuxDesktop: "La aplicación de escritorio de MR Office para Linux todavía no puede abrir archivos para Obsidian.",
+  linuxSignIn: "Inicia sesión para editar este archivo con tu cuenta de MR Office.",
+  downloadFine: "«Descargar la aplicación de escritorio» descarga {file} en tu navegador; instálala y ábrela una vez.",
+  updateForBackground: "{app} {version} abrió su ventana para abrir el archivo. Actualízala para que se abra en segundo plano, sin ventana.",
+  answerDesktop: "si {app} pregunta si Obsidian puede abrir tus archivos en ella, responde en su ventana.",
 };
 
 const PT_BR: Table = {
@@ -410,7 +490,6 @@ const PT_BR: Table = {
   notRunning:
     "O aplicativo de desktop do MR Office não está aberto neste computador. Abra-o para editar este arquivo aqui, ou entre para editá-lo pela sua conta do MR Office.",
   signInToMrOffice: "Entrar no MR Office",
-  iStartedIt: "Já abri o aplicativo de desktop",
   accountFine:
     "Pela sua conta, o MR Office abre no navegador para você entrar e, enquanto o arquivo está aberto, uma cópia de trabalho fica na sua conta do MR Office; cada salvamento é gravado de volta no seu cofre. Para garantir que um arquivo nunca seja enviado, ligue “{setting}” nas configurações deste plugin.",
   throughAccount:
@@ -421,6 +500,17 @@ const PT_BR: Table = {
   changedOnDisk: "{name} mudou enquanto você o editava; seu próximo salvamento vai sobrescrevê-lo.",
   savedPath: "salvo {path}",
   desktopGone: "O {app} não está mais aberto neste computador.",
+  startDesktopName: "Abrir o aplicativo de desktop em segundo plano",
+  startDesktopDesc: "Quando o aplicativo de desktop do MR Office está instalado mas não aberto, ele é aberto em segundo plano, sem janela, para editar arquivos neste computador. Ele se fecha sozinho alguns minutos depois que você fecha o último arquivo, a menos que você mesmo tenha aberto a janela dele. Desativado: você abre o aplicativo de desktop.",
+  startingDesktop: "Abrindo o aplicativo de desktop do MR Office em segundo plano…",
+  opensByItself: "O arquivo abre aqui sozinho assim que o aplicativo de desktop estiver aberto.",
+  notInstalled: "Para editar este arquivo neste computador, baixe o aplicativo de desktop do MR Office: depois de instalado e aberto, o arquivo abre aqui sozinho. Ou entre para editá-lo pela sua conta do MR Office.",
+  notInstalledLocal: "Baixe o aplicativo de desktop do MR Office para editar este arquivo neste computador: depois de instalado e aberto, o arquivo abre aqui sozinho.",
+  linuxDesktop: "O aplicativo de desktop do MR Office para Linux ainda não abre arquivos para o Obsidian.",
+  linuxSignIn: "Entre para editar este arquivo pela sua conta do MR Office.",
+  downloadFine: "“Baixar o aplicativo de desktop” baixa {file} no seu navegador; instale-o e abra-o uma vez.",
+  updateForBackground: "O {app} {version} abriu a janela dele para abrir o arquivo. Atualize-o para que ele abra em segundo plano, sem janela.",
+  answerDesktop: "se o {app} perguntar se o Obsidian pode abrir seus arquivos nele, responda na janela dele.",
 };
 
 const IT: Table = {
@@ -457,7 +547,6 @@ const IT: Table = {
   notRunning:
     "L’app desktop di MR Office non è aperta su questo computer. Aprila per modificare qui questo file, oppure accedi per modificarlo tramite il tuo account MR Office.",
   signInToMrOffice: "Accedi a MR Office",
-  iStartedIt: "Ho aperto l’app desktop",
   accountFine:
     "Tramite il tuo account, MR Office si apre nel browser per l’accesso e, finché il file è aperto, una copia di lavoro resta nel tuo account MR Office; ogni salvataggio viene riscritto nel tuo vault. Per essere certo che un file non venga mai caricato, attiva “{setting}” nelle impostazioni di questo plugin.",
   throughAccount:
@@ -468,6 +557,17 @@ const IT: Table = {
   changedOnDisk: "{name} è cambiato mentre lo modificavi; il prossimo salvataggio lo sovrascriverà.",
   savedPath: "salvato {path}",
   desktopGone: "{app} non è più aperta su questo computer.",
+  startDesktopName: "Avvia l’app desktop in background",
+  startDesktopDesc: "Quando l’app desktop di MR Office è installata ma non aperta, viene avviata in background, senza finestra, per modificare i file su questo computer. Si chiude da sola qualche minuto dopo che hai chiuso l’ultimo file, a meno che tu non abbia aperto la sua finestra. Disattivato: apri tu l’app desktop.",
+  startingDesktop: "Avvio dell’app desktop di MR Office in background…",
+  opensByItself: "Il file si apre qui da solo appena l’app desktop è aperta.",
+  notInstalled: "Per modificare questo file su questo computer, scarica l’app desktop di MR Office: una volta installata e aperta, il file si apre qui da solo. Oppure accedi per modificarlo con il tuo account MR Office.",
+  notInstalledLocal: "Scarica l’app desktop di MR Office per modificare questo file su questo computer: una volta installata e aperta, il file si apre qui da solo.",
+  linuxDesktop: "L’app desktop di MR Office per Linux non può ancora aprire file per Obsidian.",
+  linuxSignIn: "Accedi per modificare questo file con il tuo account MR Office.",
+  downloadFine: "“Scarica l’app desktop” scarica {file} nel browser; installala e aprila una volta.",
+  updateForBackground: "{app} {version} ha aperto la sua finestra per aprire il file. Aggiornala perché si avvii in background, senza finestra.",
+  answerDesktop: "se {app} chiede se Obsidian può aprire i tuoi file con essa, rispondi nella sua finestra.",
 };
 
 const NL: Table = {
@@ -504,7 +604,6 @@ const NL: Table = {
   notRunning:
     "De MR Office-desktopapp draait niet op deze computer. Start hem om dit bestand hier te bewerken, of log in om het via je MR Office-account te bewerken.",
   signInToMrOffice: "Inloggen bij MR Office",
-  iStartedIt: "Ik heb de desktopapp gestart",
   accountFine:
     "Via je account opent MR Office in je browser om in te loggen, en zolang het bestand open is, wordt er een werkkopie in je MR Office-account bewaard; elke opslag wordt teruggeschreven naar je kluis. Wil je zeker weten dat een bestand nooit wordt geüpload, zet dan ‘{setting}’ aan in de instellingen van deze plug-in.",
   throughAccount:
@@ -515,6 +614,17 @@ const NL: Table = {
   changedOnDisk: "{name} is gewijzigd terwijl je het bewerkte; je volgende opslag overschrijft het.",
   savedPath: "{path} opgeslagen",
   desktopGone: "{app} draait niet meer op deze computer.",
+  startDesktopName: "Desktopapp op de achtergrond starten",
+  startDesktopDesc: "Als de MR Office-desktopapp geïnstalleerd is maar niet draait, wordt hij zonder venster op de achtergrond gestart om bestanden op deze computer te bewerken. Een paar minuten nadat je het laatste bestand hebt gesloten, stopt hij vanzelf, tenzij je zelf zijn venster hebt geopend. Uit: je start de desktopapp zelf.",
+  startingDesktop: "De MR Office-desktopapp wordt op de achtergrond gestart…",
+  opensByItself: "Het bestand opent hier vanzelf zodra de desktopapp draait.",
+  notInstalled: "Download de MR Office-desktopapp om dit bestand op deze computer te bewerken: zodra hij geïnstalleerd is en draait, opent het bestand hier vanzelf. Of log in om het via je MR Office-account te bewerken.",
+  notInstalledLocal: "Download de MR Office-desktopapp om dit bestand op deze computer te bewerken: zodra hij geïnstalleerd is en draait, opent het bestand hier vanzelf.",
+  linuxDesktop: "De MR Office-desktopapp voor Linux kan nog geen bestanden voor Obsidian openen.",
+  linuxSignIn: "Log in om dit bestand via je MR Office-account te bewerken.",
+  downloadFine: "‘Desktopapp downloaden’ downloadt {file} in je browser; installeer hem en start hem één keer.",
+  updateForBackground: "{app} {version} heeft zijn venster geopend om het bestand te openen. Werk hem bij zodat hij op de achtergrond start, zonder venster.",
+  answerDesktop: "als {app} vraagt of Obsidian je bestanden erin mag openen, antwoord dan in zijn venster.",
 };
 
 const SV: Table = {
@@ -551,7 +661,6 @@ const SV: Table = {
   notRunning:
     "MR Office skrivbordsapp körs inte på den här datorn. Starta den för att redigera filen här, eller logga in för att redigera den via ditt MR Office-konto.",
   signInToMrOffice: "Logga in på MR Office",
-  iStartedIt: "Jag har startat skrivbordsappen",
   accountFine:
     "Via ditt konto öppnas MR Office i webbläsaren för inloggning, och medan filen är öppen behålls en arbetskopia i ditt MR Office-konto; varje sparning skrivs tillbaka till ditt valv. För att se till att en fil aldrig laddas upp, slå på ”{setting}” i tilläggets inställningar.",
   throughAccount:
@@ -562,6 +671,17 @@ const SV: Table = {
   changedOnDisk: "{name} ändrades medan du redigerade den; nästa sparning skriver över den.",
   savedPath: "sparade {path}",
   desktopGone: "{app} körs inte längre på den här datorn.",
+  startDesktopName: "Starta skrivbordsappen i bakgrunden",
+  startDesktopDesc: "När MR Office skrivbordsapp är installerad men inte körs startas den utan fönster i bakgrunden för att redigera filer på den här datorn. Den avslutas av sig själv några minuter efter att du stängt den sista filen, om du inte själv har öppnat dess fönster. Av: du startar skrivbordsappen själv.",
+  startingDesktop: "Startar MR Office skrivbordsapp i bakgrunden …",
+  opensByItself: "Filen öppnas här av sig själv så snart skrivbordsappen körs.",
+  notInstalled: "Hämta MR Office skrivbordsapp för att redigera filen på den här datorn: när den är installerad och körs öppnas filen här av sig själv. Eller logga in och redigera den via ditt MR Office-konto.",
+  notInstalledLocal: "Hämta MR Office skrivbordsapp för att redigera filen på den här datorn: när den är installerad och körs öppnas filen här av sig själv.",
+  linuxDesktop: "MR Office skrivbordsapp för Linux kan ännu inte öppna filer åt Obsidian.",
+  linuxSignIn: "Logga in för att redigera filen via ditt MR Office-konto.",
+  downloadFine: "”Hämta skrivbordsappen” laddar ned {file} i din webbläsare; installera den och starta den en gång.",
+  updateForBackground: "{app} {version} öppnade sitt fönster för att öppna filen. Uppdatera appen så startar den i bakgrunden, utan fönster.",
+  answerDesktop: "om {app} frågar om Obsidian får öppna dina filer i den, svara i dess fönster.",
 };
 
 const DA: Table = {
@@ -598,7 +718,6 @@ const DA: Table = {
   notRunning:
     "MR Office-skrivebordsappen kører ikke på denne computer. Start den for at redigere filen her, eller log ind for at redigere den via din MR Office-konto.",
   signInToMrOffice: "Log ind på MR Office",
-  iStartedIt: "Jeg har startet skrivebordsappen",
   accountFine:
     "Via din konto åbnes MR Office i browseren, så du kan logge ind, og mens filen er åben, gemmes en arbejdskopi i din MR Office-konto; hver gemning skrives tilbage til din boks. For at sikre at en fil aldrig uploades, slå “{setting}” til i dette plugins indstillinger.",
   throughAccount:
@@ -609,6 +728,17 @@ const DA: Table = {
   changedOnDisk: "{name} blev ændret, mens du redigerede den; din næste gemning overskriver den.",
   savedPath: "gemte {path}",
   desktopGone: "{app} kører ikke længere på denne computer.",
+  startDesktopName: "Start skrivebordsappen i baggrunden",
+  startDesktopDesc: "Når MR Office-skrivebordsappen er installeret, men ikke kører, startes den uden vindue i baggrunden for at redigere filer på denne computer. Den lukker af sig selv nogle minutter efter, at du har lukket den sidste fil, medmindre du selv har åbnet dens vindue. Fra: Du starter selv skrivebordsappen.",
+  startingDesktop: "Starter MR Office-skrivebordsappen i baggrunden …",
+  opensByItself: "Filen åbner her af sig selv, så snart skrivebordsappen kører.",
+  notInstalled: "Hent MR Office-skrivebordsappen for at redigere filen på denne computer: Når den er installeret og kører, åbner filen her af sig selv. Eller log ind for at redigere den via din MR Office-konto.",
+  notInstalledLocal: "Hent MR Office-skrivebordsappen for at redigere filen på denne computer: Når den er installeret og kører, åbner filen her af sig selv.",
+  linuxDesktop: "MR Office-skrivebordsappen til Linux kan endnu ikke åbne filer for Obsidian.",
+  linuxSignIn: "Log ind for at redigere filen via din MR Office-konto.",
+  downloadFine: "“Hent skrivebordsappen” henter {file} i din browser; installer den, og start den én gang.",
+  updateForBackground: "{app} {version} åbnede sit vindue for at åbne filen. Opdater den, så den starter i baggrunden uden vindue.",
+  answerDesktop: "hvis {app} spørger, om Obsidian må åbne dine filer i den, så svar i dens vindue.",
 };
 
 const NO: Table = {
@@ -645,7 +775,6 @@ const NO: Table = {
   notRunning:
     "MR Office-skrivebordsappen kjører ikke på denne datamaskinen. Start den for å redigere filen her, eller logg inn for å redigere den via MR Office-kontoen din.",
   signInToMrOffice: "Logg inn på MR Office",
-  iStartedIt: "Jeg har startet skrivebordsappen",
   accountFine:
     "Via kontoen åpnes MR Office i nettleseren for innlogging, og mens filen er åpen, beholdes en arbeidskopi i MR Office-kontoen din; hver lagring skrives tilbake til hvelvet ditt. For å sikre at en fil aldri lastes opp, slå på «{setting}» i innstillingene for dette tillegget.",
   throughAccount:
@@ -656,6 +785,17 @@ const NO: Table = {
   changedOnDisk: "{name} ble endret mens du redigerte den; neste lagring overskriver den.",
   savedPath: "lagret {path}",
   desktopGone: "{app} kjører ikke lenger på denne datamaskinen.",
+  startDesktopName: "Start skrivebordsappen i bakgrunnen",
+  startDesktopDesc: "Når MR Office-skrivebordsappen er installert, men ikke kjører, startes den uten vindu i bakgrunnen for å redigere filer på denne datamaskinen. Den avslutter av seg selv noen minutter etter at du har lukket den siste filen, med mindre du selv har åpnet vinduet dens. Av: Du starter skrivebordsappen selv.",
+  startingDesktop: "Starter MR Office-skrivebordsappen i bakgrunnen …",
+  opensByItself: "Filen åpnes her av seg selv så snart skrivebordsappen kjører.",
+  notInstalled: "Last ned MR Office-skrivebordsappen for å redigere filen på denne datamaskinen: Når den er installert og kjører, åpnes filen her av seg selv. Eller logg inn for å redigere den via MR Office-kontoen din.",
+  notInstalledLocal: "Last ned MR Office-skrivebordsappen for å redigere filen på denne datamaskinen: Når den er installert og kjører, åpnes filen her av seg selv.",
+  linuxDesktop: "MR Office-skrivebordsappen for Linux kan ennå ikke åpne filer for Obsidian.",
+  linuxSignIn: "Logg inn for å redigere filen via MR Office-kontoen din.",
+  downloadFine: "«Last ned skrivebordsappen» laster ned {file} i nettleseren; installer den og start den én gang.",
+  updateForBackground: "{app} {version} åpnet vinduet sitt for å åpne filen. Oppdater den, så starter den i bakgrunnen uten vindu.",
+  answerDesktop: "hvis {app} spør om Obsidian får åpne filene dine i den, svar i vinduet dens.",
 };
 
 const FI: Table = {
@@ -692,7 +832,6 @@ const FI: Table = {
   notRunning:
     "MR Office -työpöytäsovellus ei ole käynnissä tällä tietokoneella. Käynnistä se muokataksesi tiedostoa täällä, tai kirjaudu sisään muokataksesi sitä MR Office -tilisi kautta.",
   signInToMrOffice: "Kirjaudu MR Officeen",
-  iStartedIt: "Käynnistin työpöytäsovelluksen",
   accountFine:
     "Tilin kautta MR Office avautuu selaimeen kirjautumista varten, ja kun tiedosto on auki, sen työkopio säilytetään MR Office -tililläsi; jokainen tallennus kirjoitetaan takaisin holviisi. Jos haluat varmistaa, ettei tiedostoa koskaan lähetetä, ota ”{setting}” käyttöön tämän liitännäisen asetuksissa.",
   throughAccount:
@@ -703,6 +842,17 @@ const FI: Table = {
   changedOnDisk: "{name} muuttui muokkauksesi aikana; seuraava tallennus korvaa sen.",
   savedPath: "tallennettu {path}",
   desktopGone: "{app} ei ole enää käynnissä tällä tietokoneella.",
+  startDesktopName: "Käynnistä työpöytäsovellus taustalla",
+  startDesktopDesc: "Kun MR Office -työpöytäsovellus on asennettu mutta ei käynnissä, se käynnistetään taustalla ilman ikkunaa tiedostojen muokkaamiseksi tällä tietokoneella. Se sulkeutuu itsestään muutama minuutti viimeisen tiedoston sulkemisen jälkeen, ellet ole itse avannut sen ikkunaa. Pois: käynnistät työpöytäsovelluksen itse.",
+  startingDesktop: "Käynnistetään MR Office -työpöytäsovellusta taustalla…",
+  opensByItself: "Tiedosto avautuu tähän itsestään heti, kun työpöytäsovellus on käynnissä.",
+  notInstalled: "Muokataksesi tiedostoa tällä tietokoneella lataa MR Office -työpöytäsovellus: kun se on asennettu ja käynnissä, tiedosto avautuu tähän itsestään. Voit myös kirjautua ja muokata sitä MR Office -tililläsi.",
+  notInstalledLocal: "Lataa MR Office -työpöytäsovellus muokataksesi tiedostoa tällä tietokoneella: kun se on asennettu ja käynnissä, tiedosto avautuu tähän itsestään.",
+  linuxDesktop: "MR Office -työpöytäsovellus Linuxille ei vielä voi avata tiedostoja Obsidianille.",
+  linuxSignIn: "Kirjaudu muokataksesi tiedostoa MR Office -tililläsi.",
+  downloadFine: "”Lataa työpöytäsovellus” lataa tiedoston {file} selaimessasi; asenna se ja käynnistä se kerran.",
+  updateForBackground: "{app} {version} avasi ikkunansa avatakseen tiedoston. Päivitä se, niin se käynnistyy taustalla ilman ikkunaa.",
+  answerDesktop: "jos {app} kysyy, saako Obsidian avata tiedostosi siinä, vastaa sen ikkunassa.",
 };
 
 const ID: Table = {
@@ -739,7 +889,6 @@ const ID: Table = {
   notRunning:
     "Aplikasi desktop MR Office tidak berjalan di komputer ini. Jalankan untuk mengedit file ini di sini, atau masuk untuk mengeditnya melalui akun MR Office Anda.",
   signInToMrOffice: "Masuk ke MR Office",
-  iStartedIt: "Saya sudah menjalankan aplikasi desktop",
   accountFine:
     "Melalui akun Anda, MR Office terbuka di browser untuk masuk, dan selama file terbuka, salinan kerjanya disimpan di akun MR Office Anda; setiap simpanan ditulis kembali ke vault Anda. Agar file tidak pernah diunggah, aktifkan “{setting}” di pengaturan plugin ini.",
   throughAccount:
@@ -750,6 +899,17 @@ const ID: Table = {
   changedOnDisk: "{name} berubah saat Anda mengeditnya; simpanan berikutnya akan menimpanya.",
   savedPath: "disimpan {path}",
   desktopGone: "{app} tidak lagi berjalan di komputer ini.",
+  startDesktopName: "Jalankan aplikasi desktop di latar belakang",
+  startDesktopDesc: "Jika aplikasi desktop MR Office sudah terpasang tetapi tidak berjalan, aplikasi itu dijalankan di latar belakang tanpa jendela untuk mengedit file di komputer ini. Aplikasi itu keluar sendiri beberapa menit setelah Anda menutup file terakhir, kecuali Anda sendiri membuka jendelanya. Nonaktif: Anda menjalankan aplikasi desktop sendiri.",
+  startingDesktop: "Menjalankan aplikasi desktop MR Office di latar belakang…",
+  opensByItself: "File akan terbuka di sini dengan sendirinya begitu aplikasi desktop berjalan.",
+  notInstalled: "Untuk mengedit file ini di komputer ini, unduh aplikasi desktop MR Office: setelah terpasang dan berjalan, file akan terbuka di sini dengan sendirinya. Atau masuk untuk mengeditnya melalui akun MR Office Anda.",
+  notInstalledLocal: "Unduh aplikasi desktop MR Office untuk mengedit file ini di komputer ini: setelah terpasang dan berjalan, file akan terbuka di sini dengan sendirinya.",
+  linuxDesktop: "Aplikasi desktop MR Office untuk Linux belum bisa membuka file untuk Obsidian.",
+  linuxSignIn: "Masuk untuk mengedit file ini melalui akun MR Office Anda.",
+  downloadFine: "“Unduh aplikasi desktop” mengunduh {file} di browser Anda; pasang lalu jalankan sekali.",
+  updateForBackground: "{app} {version} membuka jendelanya untuk membuka file. Perbarui aplikasi itu agar berjalan di latar belakang, tanpa jendela.",
+  answerDesktop: "jika {app} menanyakan apakah Obsidian boleh membuka file Anda di dalamnya, jawab di jendelanya.",
 };
 
 const TH: Table = {
@@ -786,7 +946,6 @@ const TH: Table = {
   notRunning:
     "แอปเดสก์ท็อป MR Office ไม่ได้ทำงานในคอมพิวเตอร์เครื่องนี้ เปิดแอปเพื่อแก้ไขไฟล์นี้ที่นี่ หรือลงชื่อเข้าใช้เพื่อแก้ไขผ่านบัญชี MR Office ของคุณ",
   signInToMrOffice: "ลงชื่อเข้าใช้ MR Office",
-  iStartedIt: "ฉันเปิดแอปเดสก์ท็อปแล้ว",
   accountFine:
     "เมื่อใช้บัญชี MR Office จะเปิดในเบราว์เซอร์ให้คุณลงชื่อเข้าใช้ และระหว่างที่ไฟล์เปิดอยู่ จะมีสำเนาสำหรับทำงานเก็บไว้ในบัญชี MR Office ของคุณ ทุกครั้งที่บันทึกจะเขียนกลับไปยังคลังของคุณ หากต้องการให้แน่ใจว่าไฟล์จะไม่ถูกอัปโหลด ให้เปิด “{setting}” ในการตั้งค่าของปลั๊กอินนี้",
   throughAccount:
@@ -797,6 +956,17 @@ const TH: Table = {
   changedOnDisk: "{name} มีการเปลี่ยนแปลงระหว่างที่คุณแก้ไข การบันทึกครั้งถัดไปจะเขียนทับ",
   savedPath: "บันทึก {path} แล้ว",
   desktopGone: "{app} ไม่ได้ทำงานในคอมพิวเตอร์เครื่องนี้แล้ว",
+  startDesktopName: "เปิดแอปเดสก์ท็อปในเบื้องหลัง",
+  startDesktopDesc: "เมื่อติดตั้งแอปเดสก์ท็อป MR Office แล้วแต่ไม่ได้เปิดอยู่ จะเปิดแอปในเบื้องหลังโดยไม่แสดงหน้าต่าง เพื่อแก้ไขไฟล์ในคอมพิวเตอร์เครื่องนี้ แอปจะปิดเองไม่กี่นาทีหลังจากคุณปิดไฟล์สุดท้าย เว้นแต่คุณเปิดหน้าต่างของแอปเอง ปิด: คุณต้องเปิดแอปเดสก์ท็อปเอง",
+  startingDesktop: "กำลังเปิดแอปเดสก์ท็อป MR Office ในเบื้องหลัง…",
+  opensByItself: "ไฟล์จะเปิดที่นี่เองทันทีที่แอปเดสก์ท็อปทำงาน",
+  notInstalled: "หากต้องการแก้ไขไฟล์นี้ในคอมพิวเตอร์เครื่องนี้ ให้ดาวน์โหลดแอปเดสก์ท็อป MR Office เมื่อติดตั้งและเปิดแล้ว ไฟล์จะเปิดที่นี่เอง หรือลงชื่อเข้าใช้เพื่อแก้ไขผ่านบัญชี MR Office ของคุณ",
+  notInstalledLocal: "ดาวน์โหลดแอปเดสก์ท็อป MR Office เพื่อแก้ไขไฟล์นี้ในคอมพิวเตอร์เครื่องนี้ เมื่อติดตั้งและเปิดแล้ว ไฟล์จะเปิดที่นี่เอง",
+  linuxDesktop: "แอปเดสก์ท็อป MR Office สำหรับ Linux ยังเปิดไฟล์ให้ Obsidian ไม่ได้",
+  linuxSignIn: "ลงชื่อเข้าใช้เพื่อแก้ไขไฟล์นี้ผ่านบัญชี MR Office ของคุณ",
+  downloadFine: "“ดาวน์โหลดแอปเดสก์ท็อป” จะดาวน์โหลด {file} ในเบราว์เซอร์ของคุณ ติดตั้งแล้วเปิดหนึ่งครั้ง",
+  updateForBackground: "{app} {version} เปิดหน้าต่างของแอปเพื่อเปิดไฟล์ อัปเดตแอปเพื่อให้เปิดในเบื้องหลังโดยไม่แสดงหน้าต่าง",
+  answerDesktop: "หาก {app} ถามว่าจะให้ Obsidian เปิดไฟล์ของคุณในแอปหรือไม่ โปรดตอบในหน้าต่างของแอป",
 };
 
 const VI: Table = {
@@ -833,7 +1003,6 @@ const VI: Table = {
   notRunning:
     "Ứng dụng MR Office không chạy trên máy tính này. Hãy mở nó để chỉnh sửa tệp tại đây, hoặc đăng nhập để chỉnh sửa qua tài khoản MR Office của bạn.",
   signInToMrOffice: "Đăng nhập MR Office",
-  iStartedIt: "Tôi đã mở ứng dụng máy tính",
   accountFine:
     "Khi dùng tài khoản, MR Office mở trong trình duyệt để bạn đăng nhập, và trong lúc tệp mở, một bản sao làm việc được giữ trong tài khoản MR Office của bạn; mỗi lần lưu sẽ được ghi lại vào kho của bạn. Để chắc chắn tệp không bao giờ bị tải lên, hãy bật “{setting}” trong cài đặt của plugin này.",
   throughAccount:
@@ -844,6 +1013,17 @@ const VI: Table = {
   changedOnDisk: "{name} đã thay đổi trong lúc bạn chỉnh sửa; lần lưu tiếp theo sẽ ghi đè.",
   savedPath: "đã lưu {path}",
   desktopGone: "{app} không còn chạy trên máy này.",
+  startDesktopName: "Mở ứng dụng máy tính ở chế độ nền",
+  startDesktopDesc: "Khi ứng dụng MR Office đã được cài nhưng chưa chạy, ứng dụng sẽ được mở ở chế độ nền, không hiện cửa sổ, để chỉnh sửa tệp trên máy này. Ứng dụng tự thoát vài phút sau khi bạn đóng tệp cuối cùng, trừ khi bạn tự mở cửa sổ của nó. Tắt: bạn tự mở ứng dụng máy tính.",
+  startingDesktop: "Đang mở ứng dụng MR Office ở chế độ nền…",
+  opensByItself: "Tệp sẽ tự mở tại đây ngay khi ứng dụng máy tính chạy.",
+  notInstalled: "Để chỉnh sửa tệp này trên máy này, hãy tải ứng dụng MR Office cho máy tính: khi đã cài và chạy, tệp sẽ tự mở tại đây. Hoặc đăng nhập để chỉnh sửa qua tài khoản MR Office của bạn.",
+  notInstalledLocal: "Tải ứng dụng MR Office cho máy tính để chỉnh sửa tệp này trên máy này: khi đã cài và chạy, tệp sẽ tự mở tại đây.",
+  linuxDesktop: "Ứng dụng MR Office cho Linux chưa thể mở tệp cho Obsidian.",
+  linuxSignIn: "Đăng nhập để chỉnh sửa tệp này qua tài khoản MR Office của bạn.",
+  downloadFine: "“Tải ứng dụng máy tính” sẽ tải {file} trong trình duyệt của bạn; hãy cài đặt và mở ứng dụng một lần.",
+  updateForBackground: "{app} {version} đã mở cửa sổ để mở tệp. Hãy cập nhật để ứng dụng mở ở chế độ nền, không hiện cửa sổ.",
+  answerDesktop: "nếu {app} hỏi có cho Obsidian mở tệp của bạn trong ứng dụng không, hãy trả lời trong cửa sổ của nó.",
 };
 
 const TABLES: Record<string, Table> = {

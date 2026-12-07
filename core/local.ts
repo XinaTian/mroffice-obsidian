@@ -59,12 +59,20 @@ export interface LocalDesktop {
   readonly token: string;
   /** Where the app serves the editor's frame (http://127.0.0.1:<port>). */
   readonly origin: string;
+  /**
+   * The app starts in the background for an editor host's link and quits a
+   * while after its views close (`presence`); false for a version before that
+   * (MR Office 0.1.11), which opens its window when started by the link.
+   */
+  readonly background: boolean;
 }
 
 export type LocalDesktopSearch =
   | { readonly status: "found"; readonly desktop: LocalDesktop }
   /** The app runs, but is a version from before it opened files for other editors. */
   | { readonly status: "outdated"; readonly app: string; readonly version: string }
+  /** The app is starting: it opens files for other editors in a moment. */
+  | { readonly status: "starting"; readonly app: string; readonly version: string }
   | { readonly status: "none" };
 
 function loopbackOrigin(value: unknown): string | null {
@@ -79,12 +87,20 @@ function loopbackOrigin(value: unknown): string | null {
 
 function offered(found: FoundDesktop): LocalDesktopSearch {
   const { discovery } = found;
-  const offer = found.health?.editorHost as { v?: unknown; origin?: unknown } | undefined;
+  const offer = found.health?.editorHost as { v?: unknown; origin?: unknown; starting?: unknown; background?: unknown } | undefined;
+  if (offer && offer.v === EDITOR_HOST_VERSION && offer.starting === true) return { status: "starting", app: discovery.app, version: discovery.version };
   const origin = loopbackOrigin(offer?.origin);
   if (!offer || offer.v !== EDITOR_HOST_VERSION || !origin) return { status: "outdated", app: discovery.app, version: discovery.version };
   return {
     status: "found",
-    desktop: { app: discovery.app, version: discovery.version, endpoint: `http://127.0.0.1:${discovery.port}`, token: discovery.token, origin },
+    desktop: {
+      app: discovery.app,
+      version: discovery.version,
+      endpoint: `http://127.0.0.1:${discovery.port}`,
+      token: discovery.token,
+      origin,
+      background: offer.background === true,
+    },
   };
 }
 
@@ -193,6 +209,20 @@ export class LocalApi implements FilesApi {
     const query = version === undefined ? "" : `?version=${version}`;
     const response = await this.call(`/documents/${encodeURIComponent(key)}/content${query}`);
     return new Uint8Array(await response.arrayBuffer());
+  }
+
+  /**
+   * How many of this integration's views edit through the app now (0 once
+   * the last is closed and its saves are written): an app started for them
+   * alone quits a while after none is open. An app that does not take it
+   * (0.1.11) answers 404, which is fine.
+   */
+  async presence(open: number): Promise<void> {
+    try {
+      await this.call("/presence", { json: { open } });
+    } catch {
+      // Not taken, or the app is gone: nothing to keep alive.
+    }
   }
 
   async forget(key: string): Promise<void> {
